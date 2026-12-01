@@ -44,7 +44,7 @@ function publishedQuestion(Site $site): LegalQuestion
 }
 
 test('siakad reads the review status and public url of an article', function () {
-    siakadCall('POST', route('webhooks.siakad.articles'), articlePayload())->assertCreated();
+    siakadCall('POST', route('webhooks.siakad.articles'), articlePayload(['type' => 'article', 'category' => 'kajian-hadits']))->assertCreated();
 
     siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-1'))
         ->assertOk()
@@ -54,15 +54,20 @@ test('siakad reads the review status and public url of an article', function () 
 
     siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-1'))
         ->assertOk()
-        ->assertJson(['review_status' => 'approved', 'public_url' => 'http://mahad.test/publikasi/'.$publication->slug]);
+        ->assertJson(['review_status' => 'approved', 'public_url' => 'http://mahad.test/artikel/kajian-hadits/'.$publication->slug]);
 
     Visibility::toggle($publication);
     siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-1'))->assertJson(['review_status' => 'approved', 'public_url' => null]);
     Visibility::toggle($publication);
 
-    siakadCall('POST', route('webhooks.siakad.articles'), articlePayload(['title' => 'Revisi']))->assertOk();
+    siakadCall('POST', route('webhooks.siakad.articles'), articlePayload(['type' => 'article', 'category' => 'kajian-hadits', 'title' => 'Revisi']))->assertOk();
     siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-1'))
-        ->assertJson(['review_status' => 'under_review', 'changes_pending_review' => true, 'public_url' => 'http://mahad.test/publikasi/'.$publication->slug]);
+        ->assertJson(['review_status' => 'under_review', 'changes_pending_review' => true, 'public_url' => 'http://mahad.test/artikel/kajian-hadits/'.$publication->slug]);
+
+    // Other types have no public page since the repository was removed.
+    siakadCall('POST', route('webhooks.siakad.articles'), articlePayload(['id' => 'ART-2']))->assertCreated();
+    app(ArticleInbox::class)->approve(SiakadArticle::query()->where('external_id', 'ART-2')->sole(), cmsUser(Role::ManagingEditor));
+    siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-2'))->assertJson(['review_status' => 'approved', 'public_url' => null]);
 
     siakadCall('GET', route('webhooks.siakad.articles.show', 'ART-404'))->assertNotFound()->assertJson(['message' => 'Article not found.']);
     $this->getJson(route('webhooks.siakad.articles.show', 'ART-1'))->assertUnauthorized();

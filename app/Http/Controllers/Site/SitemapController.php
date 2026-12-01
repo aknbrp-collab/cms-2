@@ -63,7 +63,7 @@ class SitemapController extends Controller
             'education_units' => 'site.education-units.index',
             'alumni' => 'site.alumni.index', 'testimonials' => 'site.alumni.testimonials',
             'lecturers' => 'site.lecturers.index', 'programs' => 'site.programs.index',
-            'publications' => 'site.publications.index', 'journals' => 'site.journals.index',
+            'journals' => 'site.journals.index',
             'organizations' => 'site.organizations', 'legal_questions' => 'site.legal-questions.index',
         ];
 
@@ -84,9 +84,6 @@ class SitemapController extends Controller
         }
 
         if ($site->hasModule('publications')) {
-            $urls = $urls->concat($this->indexable(Publication::query()->withoutArticles()->published())->get(['slug', 'updated_at'])
-                ->map(fn (Publication $publication) => ['loc' => route('site.publications.show', $publication->slug), 'lastmod' => $publication->updated_at]));
-
             // The Artikel section: its pages per category, then the articles.
             $urls->push(['loc' => route('site.articles.index'), 'lastmod' => null]);
             foreach (ArticleCategory::cases() as $category) {

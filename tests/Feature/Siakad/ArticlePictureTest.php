@@ -73,7 +73,7 @@ test('the picture is downloaded into the media library and not repeated in the b
 
 test('approval puts the picture on the website page', function () {
     Http::fake(['siakad.test/media/*' => Http::response(jpegBytes())]);
-    siakadCall('POST', route('webhooks.siakad.articles'), pictureArticle())->assertCreated();
+    siakadCall('POST', route('webhooks.siakad.articles'), pictureArticle(['type' => 'article', 'category' => 'mozaik']))->assertCreated();
     $article = SiakadArticle::query()->sole();
 
     $publication = app(ArticleInbox::class)->approve($article, cmsUser(Role::ManagingEditor));
@@ -82,7 +82,7 @@ test('approval puts the picture on the website page', function () {
         ->and($publication->image_caption)->toBe('Halaqah kitab di serambi masjid');
 
     $url = $article->image->url('large');
-    $this->get("http://mahad.test/publikasi/{$publication->slug}")
+    $this->get("http://mahad.test/artikel/mozaik/{$publication->slug}")
         ->assertOk()
         ->assertSee('Halaqah kitab di serambi masjid')
         ->assertSee('<meta property="og:image" content="'.$url.'">', false);

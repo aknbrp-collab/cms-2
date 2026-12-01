@@ -70,7 +70,7 @@ test('programs show their curriculum by semester', function () {
     $this->get('http://mahad.test/')->assertSee('Fiqh wa Ushuluh');
 });
 
-test('publications go through review and appear in the repository', function () {
+test('publications go through review and are kept without a public page', function () {
     $admin = cmsUser(Role::MahadAdmin);
     $editor = cmsUser(Role::ManagingEditor);
     $journal = published(Journal::query()->create(['site_id' => $this->mahad->id, 'name' => 'Al-Ahkam', 'slug' => 'al-ahkam']));
@@ -92,18 +92,15 @@ test('publications go through review and appear in the repository', function () 
         ->assertHasNoErrors();
 
     $publication = Publication::query()->sole();
-    $this->get('http://mahad.test/publikasi')->assertDontSee('Hukum Akad Digital');
-
     app(ContentWorkflow::class)->submit($publication, $admin);
     app(ContentWorkflow::class)->approve($publication->fresh(), $editor);
 
-    $this->get('http://mahad.test/publikasi?jenis=bahtsul_masail')->assertOk()->assertSee('Hukum Akad Digital');
-    $this->get('http://mahad.test/publikasi?jenis=thesis')->assertDontSee('Hukum Akad Digital');
-    $this->get('http://mahad.test/publikasi/hukum-akad-digital')
-        ->assertOk()
-        ->assertSee('Al-Ahkam, Vol. 12, No. 1 ('.now()->year.')')
-        ->assertSee('https://doi.org/10.1234/ahkam.2026.1', false);
-    $this->get('http://mahad.test/sitemap.xml')->assertSee('http://mahad.test/publikasi/hukum-akad-digital', false);
+    // The repository is gone (SIAKAD 1.3): its addresses lead to the Artikel section.
+    expect($publication->fresh()->status)->toBe(ContentStatus::Published)
+        ->and($publication->publicPath())->toBeNull();
+    $this->get('http://mahad.test/publikasi?jenis=bahtsul_masail')->assertStatus(301)->assertRedirect('http://mahad.test/artikel');
+    $this->get('http://mahad.test/publikasi/hukum-akad-digital')->assertStatus(301)->assertRedirect('http://mahad.test/artikel');
+    $this->get('http://mahad.test/sitemap.xml')->assertDontSee('hukum-akad-digital')->assertDontSee('/publikasi', false);
 });
 
 test('journals show only their profile and link out to the journal website', function () {
@@ -132,10 +129,9 @@ test('organizations are listed with their type', function () {
     $this->get('http://mahad.test/organisasi')->assertOk()->assertSee('Dewan Mahasantri')->assertSee('Dewan Mahasantri (DEMA)');
 });
 
-test('publication drafts are only visible in the admin', function () {
-    Publication::factory()->for($this->mahad)->create(['slug' => 'draft-x']);
-    Publication::factory()->for($this->mahad)->status(ContentStatus::Published)->create(['slug' => 'terbit-x']);
+test('old addresses of unpublished articles do not reveal them', function () {
+    Publication::factory()->for($this->mahad)->create(['slug' => 'draft-x', 'type' => PublicationType::Article, 'category' => 'mozaik']);
 
-    $this->get('http://mahad.test/publikasi/draft-x')->assertNotFound();
-    $this->get('http://mahad.test/publikasi/terbit-x')->assertOk();
+    $this->get('http://mahad.test/publikasi/draft-x')->assertRedirect('http://mahad.test/artikel');
+    $this->get('http://mahad.test/artikel/mozaik/draft-x')->assertNotFound();
 });

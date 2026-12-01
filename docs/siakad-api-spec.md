@@ -6,7 +6,7 @@ This document is the contract the SIAKAD project implements to work with the CMS
 
 1. **Articles:**
    - SIAKAD pushes published articles to the CMS, which keeps them in an approval inbox.
-   - After approval (Draft → Under Review → Approved for website publication) they appear on the Ma'had Aly website: SIAKAD's own articles (`type: article`, 1.3) in the **Artikel** section under their category, academic publications in the repository (`/publikasi`).
+   - After approval (Draft → Under Review → Approved for website publication) they appear on the Ma'had Aly website: SIAKAD's own articles (`type: article`, 1.3) in the **Artikel** section under their category (`/artikel/{category}/{slug}`). The website has no public repository for the other types any more: they are kept and reviewed in the CMS but have no public page.
    - SIAKAD can read each article's review status and public URL.
 2. **Tanya Hukum:**
    - A visitor asks on the website.
@@ -165,7 +165,7 @@ Response `200`:
   "review_note": null,
   "reviewed_at": "2026-11-04T10:15:00+07:00",
   "changes_pending_review": false,
-  "public_url": "https://mahad.example/publikasi/metodologi-qiyas-kausalitas",
+  "public_url": "https://mahad.example/artikel/kajian-hadits/sanad-dan-matan",
   "received_at": "2026-11-03T08:00:00+07:00"
 }
 ```
@@ -175,7 +175,7 @@ Response `200`:
 | `review_status` | `draft`, `under_review`, `approved`, `rejected` or `withdrawn` |
 | `review_note` | the reviewer's reason, only when `rejected` |
 | `changes_pending_review` | `true` when an update to an approved article waits for re-approval (the old version is still online) |
-| `public_url` | the article's page on the website (1.3: `/artikel/{category}/{slug}` for `type: article`), or `null` while it is not publicly visible (not approved yet, withdrawn, or hidden by an editor) |
+| `public_url` | the article's page on the website (1.3: `/artikel/{category}/{slug}`), or `null` while it is not publicly visible (not approved yet, withdrawn, or hidden by an editor). Always `null` for types other than `article`, which have no public page |
 
 Unknown id: `404 {"message": "Article not found."}`.
 
@@ -305,6 +305,8 @@ With `SIAKAD_DRIVER=fake` (default), forwarding a question pretends SIAKAD accep
 - New article type `article` for articles written in SIAKAD by mahasantri and muhadhir, and a new field `category`
   (`kajian-hadits`, `kajian-umum`, `mozaik`), required with that type. The CMS shows these in their own **Artikel**
   section, apart from academic publications (see `restructure-writing.md` for the CMS side).
+- The CMS's public repository (`/publikasi`) is gone; its addresses redirect to the Artikel section. Other types are
+  still accepted and reviewed, but have no public page, so their `public_url` is `null`.
 - Until a CMS supports 1.3, SIAKAD can keep sending `type: research` (its setting `CMS_ARTICLE_TYPE`); a CMS before
   1.3 ignores `category`.
 

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Site;
 
-use App\Enums\PublicationType;
 use App\Http\Controllers\Controller;
 use App\Models\Achievement;
 use App\Models\Alumnus;
@@ -24,8 +23,8 @@ use Illuminate\Http\Request;
 
 /**
  * Public pages of the site-specific modules: Pondok facilities, achievements
- * and extracurriculars; Ma'had lecturers, programs, publications, journals
- * and organizations.
+ * and extracurriculars; Ma'had lecturers, programs, journals and
+ * organizations (and redirects from the old publication repository).
  */
 class DirectoryController extends Controller
 {
@@ -177,49 +176,29 @@ class DirectoryController extends Controller
         ]);
     }
 
-    public function publications(Request $request): View
+    /**
+     * The publication repository was replaced by the Artikel section
+     * (SIAKAD contract 1.3): old links go there.
+     */
+    public function publications(): RedirectResponse
     {
-        $site = $this->site('publications');
-        $type = PublicationType::tryFrom((string) $request->query('jenis'));
-        $year = (int) $request->query('tahun') ?: null;
-        $search = trim((string) $request->query('q'));
+        $this->site('publications');
 
-        return $this->theme->view('publications.index', [
-            'seo' => Seo::forSite($site, $type?->label() ?? __('Publikasi & Riset')),
-            'type' => $type,
-            'year' => $year,
-            'search' => $search,
-            'years' => Publication::query()->withoutArticles()->published()->distinct()->orderByDesc('year')->pluck('year'),
-            'publications' => Publication::query()
-                ->withoutArticles()
-                ->published()
-                ->with('journal')
-                ->when($type, fn ($query, PublicationType $type) => $query->where('type', $type->value))
-                ->when($year, fn ($query, int $year) => $query->where('year', $year))
-                ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                    ->whereLike('title', "%{$search}%")
-                    ->orWhereLike('authors', "%{$search}%")
-                    ->orWhereLike('keywords', "%{$search}%")))
-                ->orderByDesc('year')
-                ->latest('published_at')
-                ->paginate(15)
-                ->withQueryString(),
-        ]);
+        return redirect()->route('site.articles.index', status: 301);
     }
 
-    public function publication(string $slug): View|RedirectResponse
+    /**
+     * An article's old address goes to its Artikel page; anything else to the
+     * Artikel section.
+     */
+    public function publication(string $slug): RedirectResponse
     {
-        $site = $this->site('publications');
-        $publication = Publication::query()->published()->with(['journal', 'file.media', 'image.media', 'seo.ogImage.media'])->where('slug', $slug)->firstOrFail();
+        $this->site('publications');
+        $article = Publication::query()->articles()->published()->where('slug', $slug)->first();
 
-        if ($publication->isArticle()) {
-            return redirect()->route('site.articles.show', [$publication->category, $publication->slug], 301);
-        }
-
-        return $this->theme->view('publications.show', [
-            'seo' => Seo::forContent($site, $publication),
-            'publication' => $publication,
-        ]);
+        return $article
+            ? redirect()->route('site.articles.show', [$article->category, $article->slug], 301)
+            : redirect()->route('site.articles.index', status: 301);
     }
 
     public function journals(): View

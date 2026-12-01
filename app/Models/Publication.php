@@ -126,23 +126,12 @@ class Publication extends Model implements Reviewable
     }
 
     /**
-     * Everything except those articles (the publication repository).
-     *
-     * @param  Builder<self>  $query
-     */
-    public function scopeWithoutArticles(Builder $query): void
-    {
-        $query->where($query->qualifyColumn('type'), '!=', PublicationType::Article->value);
-    }
-
-    /**
      * Path of the public page on the site, e.g. "artikel/kajian-hadits/sanad-dan-matan".
+     * Only articles have one since the publication repository was removed.
      */
-    public function publicPath(): string
+    public function publicPath(): ?string
     {
-        return $this->isArticle()
-            ? 'artikel/'.$this->category?->value.'/'.$this->slug
-            : 'publikasi/'.$this->slug;
+        return $this->isArticle() ? 'artikel/'.$this->category?->value.'/'.$this->slug : null;
     }
 
     /**

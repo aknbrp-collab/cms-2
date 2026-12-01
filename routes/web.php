@@ -89,6 +89,7 @@ Route::middleware(ResolveSite::class)->name('site.')->group(function () {
     Route::get('artikel', [ArticleController::class, 'index'])->name('articles.index');
     Route::get('artikel/{category}', [ArticleController::class, 'index'])->where('category', '[a-z0-9-]+')->name('articles.category');
     Route::get('artikel/{category}/{slug}', [ArticleController::class, 'show'])->where('category', '[a-z0-9-]+')->name('articles.show');
+    // The old publication repository: redirects to the Artikel section.
     Route::get('publikasi', [DirectoryController::class, 'publications'])->name('publications.index');
     Route::get('publikasi/{slug}', [DirectoryController::class, 'publication'])->name('publications.show');
     Route::get('jurnal', [DirectoryController::class, 'journals'])->name('journals.index');

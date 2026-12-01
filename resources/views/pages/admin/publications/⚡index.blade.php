@@ -70,7 +70,7 @@ new #[Title('Publications')] class extends ContentList {
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl">{{ __('Publications') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('Research repository: articles, journal articles, Bahtsul Masail, theses and books.') }}</flux:text>
+            <flux:text class="mt-1">{{ __('Articles from SIAKAD, shown in the Artikel section of the website, and other publications, which are kept here as records without a public page.') }}</flux:text>
         </div>
         @can('create', App\Models\Publication::class)
             <flux:button variant="primary" icon="plus" :href="route('admin.publications.create')" wire:navigate>{{ __('New publication') }}</flux:button>

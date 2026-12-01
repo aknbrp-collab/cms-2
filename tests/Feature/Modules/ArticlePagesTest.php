@@ -2,11 +2,14 @@
 
 use App\Enums\ArticleCategory;
 use App\Enums\ContentStatus;
+use App\Enums\MenuLocation;
 use App\Enums\PublicationType;
 use App\Enums\SiteKey;
 use App\Models\Lecturer;
+use App\Models\Menu;
 use App\Models\Publication;
 use App\Models\Site;
+use Database\Seeders\ArtikelMenuSeeder;
 use Illuminate\Support\Str;
 
 /*
@@ -42,8 +45,9 @@ test('the section lists articles by category, apart from the repository', functi
     $this->get('http://mahad.test/artikel/kajian-umum')->assertOk()->assertSee('Belum ada artikel.');
     $this->get('http://mahad.test/artikel/fiqh')->assertNotFound();
 
-    $this->get('http://mahad.test/publikasi')->assertOk()->assertSee('Hukum Akad Digital')->assertDontSee('Sanad dan Matan');
+    $this->get('http://mahad.test/publikasi')->assertStatus(301)->assertRedirect('http://mahad.test/artikel');
     $this->get('http://pondok.test/artikel')->assertNotFound();
+    $this->get('http://pondok.test/publikasi')->assertNotFound();
 });
 
 test('an article page shows the article and sends old addresses to the current one', function () {
@@ -96,4 +100,34 @@ test('the sitemap lists the section and its articles', function () {
             'http://mahad.test/artikel/kajian-hadits/sanad-dan-matan</loc>',
         ], false)
         ->assertDontSee('http://mahad.test/publikasi/sanad-dan-matan', false);
+});
+
+test('the menu migration turns Publikasi & Riset into Publikasi with the article categories first, once', function () {
+    $menu = Menu::for($this->mahad, MenuLocation::Header);
+    $parent = $menu->items()->create(['label' => 'Publikasi & Riset', 'type' => 'url', 'url' => '#', 'sort_order' => 2]);
+    foreach ([['Repositori', '/publikasi'], ['Bahtsul Masail', '/publikasi?jenis=bahtsul_masail'], ['Jurnal Ilmiah', '/jurnal'], ['Tanya Hukum', '/tanya-hukum']] as $order => [$label, $url]) {
+        $menu->items()->create(['label' => $label, 'parent_id' => $parent->id, 'type' => 'url', 'url' => $url, 'sort_order' => $order]);
+    }
+
+    (new ArtikelMenuSeeder)->run();
+    (new ArtikelMenuSeeder)->run();
+
+    expect($parent->fresh()->label)->toBe('Publikasi')
+        ->and($parent->children()->orderBy('sort_order')->get()->map(fn ($item) => [$item->label, $item->url])->all())->toBe([
+            ['Kajian Hadits', '/artikel/kajian-hadits'],
+            ['Kajian Umum', '/artikel/kajian-umum'],
+            ['Mozaik', '/artikel/mozaik'],
+            ['Jurnal Ilmiah', '/jurnal'],
+            ['Tanya Hukum', '/tanya-hukum'],
+        ]);
+    $this->get('http://mahad.test/')->assertSee('href="/artikel/kajian-hadits"', false)->assertDontSee('href="/publikasi"', false);
+});
+
+test('the menu migration leaves a menu without that dropdown alone', function () {
+    $menu = Menu::for($this->mahad, MenuLocation::Header);
+    $menu->items()->create(['label' => 'Riset', 'type' => 'url', 'url' => '/publikasi', 'sort_order' => 0]);
+
+    (new ArtikelMenuSeeder)->run();
+
+    expect($menu->items()->pluck('label')->all())->toBe(['Riset']);
 });

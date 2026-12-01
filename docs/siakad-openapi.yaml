@@ -198,7 +198,7 @@ components:
         review_note: { type: [string, 'null'], description: "Reviewer's reason, only when rejected" }
         reviewed_at: { type: [string, 'null'], format: date-time }
         changes_pending_review: { type: boolean, description: An update to an approved article waits for re-approval }
-        public_url: { type: [string, 'null'], format: uri, description: "Website page; null while not publicly visible" }
+        public_url: { type: [string, 'null'], format: uri, description: "Website page (/artikel/{category}/{slug}); null while not publicly visible, and always for types other than article" }
         received_at: { type: string, format: date-time }
     Answer:
       type: object

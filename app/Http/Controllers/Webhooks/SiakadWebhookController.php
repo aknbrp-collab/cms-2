@@ -75,7 +75,8 @@ class SiakadWebhookController extends Controller
         }
 
         $publication = $article->publication;
-        $isPublic = $publication !== null && $publication->status === ContentStatus::Published
+        $path = $publication?->publicPath();
+        $isPublic = $publication !== null && $path !== null && $publication->status === ContentStatus::Published
             && $publication->published_at?->isPast() && ! $publication->is_hidden;
 
         return response()->json([
@@ -85,7 +86,7 @@ class SiakadWebhookController extends Controller
             'review_note' => $article->status === SiakadArticleStatus::Rejected ? $article->review_note : null,
             'reviewed_at' => $article->reviewed_at?->toIso8601String(),
             'changes_pending_review' => $article->updated_after_approval && $article->status === SiakadArticleStatus::UnderReview,
-            'public_url' => $isPublic ? $publication->site->url($publication->publicPath()) : null,
+            'public_url' => $isPublic ? $publication->site->url($path) : null,
             'received_at' => $article->received_at->toIso8601String(),
         ]);
     }

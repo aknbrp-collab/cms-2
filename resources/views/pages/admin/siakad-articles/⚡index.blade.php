@@ -54,7 +54,7 @@ new #[Title('SIAKAD articles')] class extends Component {
 <div class="flex w-full flex-1 flex-col gap-6">
     <div>
         <flux:heading size="xl">{{ __('SIAKAD articles') }}</flux:heading>
-        <flux:text class="mt-1">{{ __('Articles sent by SIAKAD. Review and approve them before they appear in the website repository.') }}</flux:text>
+        <flux:text class="mt-1">{{ __('Articles sent by SIAKAD. Review and approve them before they appear on the website.') }}</flux:text>
     </div>
 
     <div class="flex flex-wrap gap-3">

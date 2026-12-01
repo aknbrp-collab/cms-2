@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\AchievementLevel;
+use App\Enums\ArticleCategory;
 use App\Enums\BlockType;
 use App\Enums\ContentStatus;
 use App\Enums\GalleryType;
@@ -191,7 +192,7 @@ class DemoContentSeeder extends Seeder
         $this->menu($site, MenuLocation::Header, [
             ['Profil', null, [['Tentang Kami', $pages['tentang-kami']], ['Visi & Misi', $pages['visi-dan-misi']], ['Sejarah & Sanad', $pages['sejarah-dan-sanad']], ['Pimpinan', '/pimpinan']]],
             ['Akademik', null, [['Program Takhassus', '/program'], ['Direktori Dosen', '/dosen'], ['Agenda & Halaqah', '/agenda']]],
-            ['Publikasi & Riset', null, [['Repositori', '/publikasi'], ['Bahtsul Masail', '/publikasi?jenis=bahtsul_masail'], ['Jurnal Ilmiah', '/jurnal'], ['Tanya Hukum', '/tanya-hukum']]],
+            ['Publikasi', null, [['Kajian Hadits', '/artikel/kajian-hadits'], ['Kajian Umum', '/artikel/kajian-umum'], ['Mozaik', '/artikel/mozaik'], ['Jurnal Ilmiah', '/jurnal'], ['Tanya Hukum', '/tanya-hukum']]],
             ['Mahasantri', null, [['Organisasi (DEMA & UKM)', '/organisasi'], ['Galeri', '/galeri']]],
             ['Berita', '/berita'],
             ['PMB', null, [['Informasi PMB', '/penerimaan'], ['FAQ', '/faq']]],
@@ -287,19 +288,20 @@ class DemoContentSeeder extends Seeder
         ]);
         $journal->forceFill(['is_published' => true])->save();
 
-        $publications = [
-            [PublicationType::BahtsulMasail, 'Hukum Akad Kontrak Pintar (Smart Contract) dalam Tinjauan Ijarah dan Wakalah', 'Lembaga Bahtsul Masail Ma\'had Aly', null],
-            [PublicationType::JournalArticle, 'Metodologi Qiyas Kausalitas dalam Jam\'ul Jawami\'', 'Mahbub Ridwan', $journal],
-            [PublicationType::Research, 'Fiqh Lingkungan dalam Perspektif Maqashid Syariah', 'Ahmad Syarifuddin', null],
-            [PublicationType::Thesis, 'Tahqiq Naskah Fiqh Syafi\'i dari Pesisir Utara Jawa', 'Abdul Karim', null],
+        // Articles as SIAKAD sends them (contract 1.3), for the Artikel section.
+        $articles = [
+            [ArticleCategory::KajianHadits, 'Sanad dan Matan: Dua Sisi Kritik Hadits', 'Mahbub Ridwan'],
+            [ArticleCategory::KajianUmum, 'Fiqh Lingkungan dalam Perspektif Maqashid Syariah', 'Ahmad Syarifuddin'],
+            [ArticleCategory::Mozaik, 'Catatan Ramadhan dari Serambi Pesantren', 'Muhammad Rizqi'],
+            [ArticleCategory::KajianHadits, 'Takhrij Hadits untuk Pemula: Langkah dan Rujukan', 'Abdul Karim'],
         ];
 
-        foreach ($publications as $index => [$type, $title, $authors, $inJournal]) {
+        foreach ($articles as $index => [$category, $title, $authors]) {
             $this->publish(Publication::query()->make([
-                'site_id' => $site->id, 'author_id' => $author?->id, 'type' => $type, 'title' => $title, 'slug' => Str::slug($title),
-                'authors' => $authors, 'year' => (int) now()->format('Y') - ($index % 2), 'journal_id' => $inJournal?->id,
-                'volume' => $inJournal ? '12' : null, 'issue' => $inJournal ? '1' : null, 'keywords' => 'fiqh, turats, maqashid',
-                'abstract' => "Kajian ini membahas {$title} dengan pendekatan turats dan konteks kontemporer.",
+                'site_id' => $site->id, 'author_id' => $author?->id, 'type' => PublicationType::Article, 'category' => $category,
+                'title' => $title, 'slug' => Str::slug($title), 'authors' => $authors, 'year' => (int) now()->format('Y'),
+                'keywords' => 'hadits, fiqh, turats', 'abstract' => "Tulisan tentang {$title} dari sudut pandang turats dan konteks kontemporer.",
+                'body' => '<p>Isi artikel contoh. Artikel seperti ini dikirim dari SIAKAD dan terbit setelah disetujui editor.</p>',
             ]), now()->subDays($index + 1));
         }
 

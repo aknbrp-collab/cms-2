@@ -220,7 +220,11 @@ new #[Title('Edit publication')] class extends ContentEditor {
         <div class="min-w-0 space-y-6 lg:col-span-2">
             @if ($this->isArticle)
                 <flux:callout icon="lock-closed" color="zinc" :text="__('This article was written in SIAKAD and can only be changed there. Here you can publish or unpublish it.')" />
-            @elseif (! $this->canEdit)
+            @else
+                <flux:callout icon="information-circle" color="zinc" :text="__('Only articles from SIAKAD appear on the website. This publication is kept as a record without a public page.')" />
+            @endif
+
+            @if (! $this->isArticle && ! $this->canEdit)
                 <flux:callout icon="lock-closed" color="zinc" :text="__('This publication is locked while it is under review or published. An editor can unpublish it to allow changes.')" />
             @endif
 

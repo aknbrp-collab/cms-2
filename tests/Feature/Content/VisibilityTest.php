@@ -22,8 +22,8 @@ beforeEach(function () {
     $this->pondok = Site::findByKey(SiteKey::Pondok);
 });
 
-test('hidden content disappears from the public site without changing its status', function (string $model, SiteKey $siteKey, string $host, string $prefix) {
-    $item = $model::factory()->for(Site::findByKey($siteKey))->status(ContentStatus::Published)->create(['title' => 'Konten Uji Sembunyi']);
+test('hidden content disappears from the public site without changing its status', function (string $model, SiteKey $siteKey, string $host, string $prefix, array $attributes = []) {
+    $item = $model::factory()->for(Site::findByKey($siteKey))->status(ContentStatus::Published)->create(['title' => 'Konten Uji Sembunyi', ...$attributes]);
     $url = "http://{$host}/{$prefix}{$item->slug}";
 
     $this->get($url)->assertOk();
@@ -43,7 +43,7 @@ test('hidden content disappears from the public site without changing its status
     'page' => [Page::class, SiteKey::Pondok, 'pondok.test', ''],
     'event' => [Event::class, SiteKey::Pondok, 'pondok.test', 'agenda/'],
     'gallery' => [Gallery::class, SiteKey::Pondok, 'pondok.test', 'galeri/'],
-    'publication' => [Publication::class, SiteKey::Mahad, 'mahad.test', 'publikasi/'],
+    'article' => [Publication::class, SiteKey::Mahad, 'mahad.test', 'artikel/kajian-umum/', ['type' => 'article', 'category' => 'kajian-umum']],
 ]);
 
 test('hidden posts leave the lists and the home page', function () {
