@@ -75,7 +75,7 @@ test('the admin panel speaks indonesian', function () {
         ->assertSee('Berita, pengumuman, dan artikel.')
         ->assertSee('Pengaturan situs')
         ->assertSee('Antrean tinjauan')
-        ->assertSee('Dashboard')
+        ->assertSee('Dasbor')
         ->assertSee('Audit log')
         ->assertDontSee('News, announcements and articles.');
 

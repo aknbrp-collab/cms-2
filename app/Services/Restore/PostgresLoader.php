@@ -19,14 +19,14 @@ class PostgresLoader
     public function check(): array
     {
         if (config('database.default') !== 'pgsql') {
-            return ['ok' => false, 'message' => 'The database is not PostgreSQL (DB_CONNECTION='.config('database.default').').'];
+            return ['ok' => false, 'message' => __('The database is not PostgreSQL (DB_CONNECTION=:connection).', ['connection' => config('database.default')])];
         }
 
         $result = Process::timeout(15)->run([$this->binary(), '--version']);
 
         return $result->successful()
             ? ['ok' => true, 'message' => trim($result->output())]
-            : ['ok' => false, 'message' => 'psql not found. Install postgresql-client or set DB_DUMP_BINARY_PATH.'];
+            : ['ok' => false, 'message' => __('psql not found. Install postgresql-client or set DB_DUMP_BINARY_PATH.')];
     }
 
     /**

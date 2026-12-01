@@ -78,7 +78,9 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // The admin and the public sites are in Indonesian. CMS_LOCALE (not APP_LOCALE,
+    // which Laravel's default .env sets to "en") changes it; the tests use "en".
+    'locale' => env('CMS_LOCALE', 'id'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

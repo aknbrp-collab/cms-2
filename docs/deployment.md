@@ -45,6 +45,15 @@ Point these A/AAAA records at the server: `admin.pondok.example`, `pondok.exampl
 
 ## 3. First-time setup
 
+**On a fresh Ubuntu 24.04 server, [`deploy/server-setup.sh`](../deploy/server-setup.sh) does §1 and §3.1–3.2 for you.** It installs and tunes PHP 8.4, PostgreSQL, Redis, nginx, Supervisor, certbot, Composer and Node.js, plus swap (small servers), a firewall, fail2ban and automatic security updates. It also creates the database, the app directories, a GitHub deploy key and a sudo rule for `www-data`. Copy it to the server and run it as root:
+
+```bash
+scp deploy/server-setup.sh root@<server-ip>:
+ssh root@<server-ip> 'sed -i "s/\r$//" server-setup.sh && bash server-setup.sh'   # sed strips Windows line endings
+```
+
+It prints the deploy key and the next steps. The database and Redis passwords are saved in `/root/cms-credentials.txt`. Then continue at §3.3. Running it again is safe. The manual steps below are what it does.
+
 ### 3.1 Database and Redis
 
 ```bash
@@ -74,6 +83,8 @@ Start from `.env.example` and set at least the following:
 
 | Key | Production value |
 |---|---|
+| `APP_NAME` | e.g. `"CMS Pondok"`: shown in browser tabs and emails (left at `Laravel`, tabs read "… - Laravel") |
+| `CMS_LOCALE` | `id` (the default; the admin and validation messages are in Indonesian). `APP_LOCALE` is not used. After changing it, run `php artisan view:clear` (the next deploy does this too) |
 | `APP_ENV` / `APP_DEBUG` | `production` / `false` |
 | `APP_KEY` | generate once with `php artisan key:generate --show`. **Store a copy in the password manager**: social tokens are encrypted with it, and a restored database is useless without it. |
 | `APP_URL` | `https://admin.pondok.example` |

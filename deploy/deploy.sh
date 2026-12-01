@@ -13,7 +13,7 @@
 set -euo pipefail
 
 APP_DIR=/var/www/cms
-REPO=${REPO:-git@github.com:your-org/cms-ready.git}
+REPO=${REPO:-git@github.com:aknbrp-collab/cms-2.git}
 BRANCH=${1:-main}
 KEEP_RELEASES=5
 
