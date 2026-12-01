@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ArticleCategory;
 use App\Enums\SiakadArticleStatus;
 use App\Models\SiakadArticle;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -16,6 +17,9 @@ new #[Title('SIAKAD articles')] class extends Component {
     public string $status = '';
 
     #[Url]
+    public string $category = '';
+
+    #[Url]
     public string $search = '';
 
     public function mount(): void
@@ -25,7 +29,7 @@ new #[Title('SIAKAD articles')] class extends Component {
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['status', 'search'], true)) {
+        if (in_array($property, ['status', 'category', 'search'], true)) {
             $this->resetPage();
         }
     }
@@ -38,6 +42,7 @@ new #[Title('SIAKAD articles')] class extends Component {
     {
         return SiakadArticle::query()
             ->when(SiakadArticleStatus::tryFrom($this->status), fn ($query, SiakadArticleStatus $status) => $query->where('status', $status->value))
+            ->when(ArticleCategory::tryFrom($this->category), fn ($query, ArticleCategory $category) => $query->where('category', $category->value))
             ->when($this->search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereLike('title', "%{$this->search}%")
                 ->orWhereLike('authors', "%{$this->search}%")))
@@ -60,6 +65,12 @@ new #[Title('SIAKAD articles')] class extends Component {
                 <option value="{{ $case->value }}">{{ $case->label() }}</option>
             @endforeach
         </flux:select>
+        <flux:select wire:model.live="category" class="max-w-52">
+            <option value="">{{ __('All categories') }}</option>
+            @foreach (ArticleCategory::cases() as $case)
+                <option value="{{ $case->value }}">{{ $case->label() }}</option>
+            @endforeach
+        </flux:select>
     </div>
 
     <flux:table :paginate="$this->articles">
@@ -76,7 +87,12 @@ new #[Title('SIAKAD articles')] class extends Component {
                         <a href="{{ route('admin.siakad-articles.show', $article) }}" wire:navigate class="font-medium hover:underline">{{ $article->title }}</a>
                         <div class="truncate text-xs text-zinc-500">{{ $article->authors }} · SIAKAD #{{ $article->external_id }}</div>
                     </flux:table.cell>
-                    <flux:table.cell>{{ $article->type->label() }}</flux:table.cell>
+                    <flux:table.cell>
+                        {{ $article->type->label() }}
+                        @if ($article->category)
+                            <div class="text-xs text-zinc-500">{{ $article->category->label() }}</div>
+                        @endif
+                    </flux:table.cell>
                     <flux:table.cell class="whitespace-nowrap">{{ $article->received_at->diffForHumans() }}</flux:table.cell>
                     <flux:table.cell>
                         <flux:badge size="sm" :color="$article->status->color()">{{ $article->status->label() }}</flux:badge>

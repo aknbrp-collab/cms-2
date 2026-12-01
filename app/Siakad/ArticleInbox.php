@@ -44,6 +44,7 @@ class ArticleInbox
         $article->fill([
             'site_id' => $site->id,
             'type' => $data['type'] ?? PublicationType::Research->value,
+            'category' => $data['category'] ?? null,
             'title' => $data['title'],
             'authors' => implode(', ', (array) $data['authors']),
             'abstract' => $data['abstract'] ?? null,
@@ -128,6 +129,7 @@ class ArticleInbox
 
         $publication->fill([
             'type' => $article->type,
+            'category' => $article->category,
             'title' => $article->title,
             'slug' => $publication->slug ?? $this->uniqueSlug($article),
             'authors' => $article->authors,

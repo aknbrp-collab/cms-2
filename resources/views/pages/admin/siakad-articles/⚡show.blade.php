@@ -178,6 +178,9 @@ new #[Title('SIAKAD article')] class extends Component {
 
             <flux:card class="space-y-2 text-sm">
                 <flux:text><strong>{{ __('Type') }}:</strong> {{ $article->type->label() }}</flux:text>
+                @if ($article->category)
+                    <flux:text><strong>{{ __('Category') }}:</strong> {{ $article->category->label() }}</flux:text>
+                @endif
                 <flux:text><strong>{{ __('Received') }}:</strong> {{ $article->received_at->translatedFormat('d M Y H:i') }}</flux:text>
                 @if ($article->doi)
                     <flux:text><strong>DOI:</strong> {{ $article->doi }}</flux:text>

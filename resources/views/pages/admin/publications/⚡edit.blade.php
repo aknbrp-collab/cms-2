@@ -97,10 +97,20 @@ new #[Title('Edit publication')] class extends ContentEditor {
         }
     }
 
+    /**
+     * Articles written in SIAKAD (contract 1.3) are changed in SIAKAD only:
+     * here they can be reviewed, published and unpublished, not edited.
+     */
+    #[Computed]
+    public function isArticle(): bool
+    {
+        return $this->publication?->type === PublicationType::Article;
+    }
+
     #[Computed]
     public function canEdit(): bool
     {
-        return $this->publication === null || Auth::user()->can('update', $this->publication);
+        return $this->publication === null || (! $this->isArticle && Auth::user()->can('update', $this->publication));
     }
 
     /**
@@ -117,11 +127,12 @@ new #[Title('Edit publication')] class extends ContentEditor {
         $this->publication
             ? $this->authorize('update', $this->publication)
             : $this->authorize('create', [Publication::class, Site::query()->findOrFail($this->siteId)]);
+        abort_if($this->isArticle, 403);
 
         $this->slug = Str::slug($this->slug ?: $this->title);
 
         $this->validate([
-            'type' => ['required', Rule::enum(PublicationType::class)],
+            'type' => ['required', Rule::enum(PublicationType::class)->except(PublicationType::Article)],
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'alpha_dash', 'max:255', Rule::unique('publications')->where('site_id', $this->siteId)->ignore($this->publication?->id)],
             'authors' => ['required', 'string', 'max:255'],
@@ -207,7 +218,9 @@ new #[Title('Edit publication')] class extends ContentEditor {
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="min-w-0 space-y-6 lg:col-span-2">
-            @if (! $this->canEdit)
+            @if ($this->isArticle)
+                <flux:callout icon="lock-closed" color="zinc" :text="__('This article was written in SIAKAD and can only be changed there. Here you can publish or unpublish it.')" />
+            @elseif (! $this->canEdit)
                 <flux:callout icon="lock-closed" color="zinc" :text="__('This publication is locked while it is under review or published. An editor can unpublish it to allow changes.')" />
             @endif
 
@@ -218,10 +231,16 @@ new #[Title('Edit publication')] class extends ContentEditor {
                     <flux:textarea wire:model="abstract" :label="__('Abstract')" rows="5" />
                     @if ($this->canEdit)
                         <x-admin.rich-text model="body" :label="__('Full text (optional)')" />
+                    @elseif ($this->isArticle && $body !== '')
+                        <div>
+                            <flux:label>{{ __('Full text') }}</flux:label>
+                            <div class="prose prose-sm mt-2 max-w-none rounded-lg border border-zinc-200 p-4 dark:prose-invert dark:border-zinc-700">{!! $body !!}</div>
+                        </div>
                     @endif
                     <flux:input wire:model="keywords" :label="__('Keywords')" :description="__('Comma separated.')" />
                 </flux:card>
 
+                @unless ($this->isArticle)
                 <flux:card class="space-y-5">
                     <flux:heading>{{ __('Journal & identifiers') }}</flux:heading>
                     <flux:select wire:model="journalId" :label="__('Journal')">
@@ -240,6 +259,7 @@ new #[Title('Edit publication')] class extends ContentEditor {
                         <flux:input wire:model="externalUrl" type="url" :label="__('External link (OJS, repository)')" />
                     </div>
                 </flux:card>
+                @endunless
 
                 @if ($this->canEdit)
                     <x-admin.seo-fields model="seo" />
@@ -256,11 +276,17 @@ new #[Title('Edit publication')] class extends ContentEditor {
 
             <flux:card class="space-y-5">
                 <fieldset @disabled(! $this->canEdit) class="space-y-5">
-                    <flux:select wire:model="type" :label="__('Type')">
-                        @foreach (PublicationType::cases() as $case)
-                            <option value="{{ $case->value }}">{{ $case->label() }}</option>
-                        @endforeach
-                    </flux:select>
+                    @if ($this->isArticle)
+                        <flux:input :value="$publication->type->label()" :label="__('Type')" readonly />
+                        <flux:input :value="$publication->category?->label()" :label="__('Category')" readonly />
+                    @else
+                        <flux:select wire:model="type" :label="__('Type')">
+                            @foreach (PublicationType::cases() as $case)
+                                @continue($case === PublicationType::Article)
+                                <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                            @endforeach
+                        </flux:select>
+                    @endif
                     <flux:input wire:model="year" type="number" :label="__('Year')" required />
                     <flux:input wire:model="slug" :label="__('Slug')" :description="__('Leave empty to generate from the title.')" />
                 </fieldset>

@@ -113,7 +113,12 @@ new #[Title('Publications')] class extends ContentList {
                         <x-admin.hidden-badge :item="$publication" class="ms-1" />
                         <div class="truncate text-xs text-zinc-500">{{ $publication->authors }}</div>
                     </flux:table.cell>
-                    <flux:table.cell>{{ $publication->type->label() }}</flux:table.cell>
+                    <flux:table.cell>
+                        {{ $publication->type->label() }}
+                        @if ($publication->category)
+                            <div class="text-xs text-zinc-500">{{ $publication->category->label() }}</div>
+                        @endif
+                    </flux:table.cell>
                     <flux:table.cell>{{ $publication->year }}</flux:table.cell>
                     @unless (current_site())
                         <flux:table.cell>{{ $publication->site->name }}</flux:table.cell>

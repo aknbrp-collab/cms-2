@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * whole flow can be tried before SIAKAD exists. Requests are handled in
  * process, exactly like real HTTP calls (signature check included).
  */
-#[CommandSignature('siakad:simulate {action : article|status|withdraw|answer} {--id= : SIAKAD article id or CMS question id/tracking code}')]
+#[CommandSignature('siakad:simulate {action : article|status|withdraw|answer} {--id= : SIAKAD article id or CMS question id/tracking code} {--type=research : Article type, e.g. research or article} {--category=kajian-umum : Category of an article (kajian-hadits, kajian-umum, mozaik)}')]
 #[Description('Send a signed test webhook as if it came from SIAKAD')]
 class SimulateSiakad extends Command
 {
@@ -67,9 +67,12 @@ class SimulateSiakad extends Command
     {
         $id = (string) ($this->option('id') ?: 'ART-'.Str::upper(Str::random(6)));
 
+        $type = (string) $this->option('type');
+
         return [
             'id' => $id,
-            'type' => 'research',
+            'type' => $type,
+            ...($type === 'article' ? ['category' => (string) $this->option('category')] : []),
             'title' => 'Kajian Maqashid Syariah dalam Fiqh Kontemporer ('.$id.')',
             'authors' => ['Dr. H. Mahbub Ridwan, M.Ag.', 'Ahmad Syarifuddin'],
             'year' => (int) now()->format('Y'),

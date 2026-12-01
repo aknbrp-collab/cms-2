@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\Auditable;
 use App\Concerns\BelongsToSite;
+use App\Enums\ArticleCategory;
 use App\Enums\PublicationType;
 use App\Enums\SiakadArticleStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $external_id
  * @property SiakadArticleStatus $status
  * @property PublicationType $type
+ * @property ArticleCategory|null $category
  * @property string $title
  * @property string $authors
  * @property string|null $abstract
@@ -47,7 +49,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'site_id', 'external_id', 'type', 'title', 'authors', 'abstract', 'body', 'year', 'keywords',
+    'site_id', 'external_id', 'type', 'category', 'title', 'authors', 'abstract', 'body', 'year', 'keywords',
     'doi', 'file_url', 'source_url', 'image_url', 'image_caption', 'payload', 'received_at',
 ])]
 class SiakadArticle extends Model
@@ -72,6 +74,7 @@ class SiakadArticle extends Model
         return [
             'status' => SiakadArticleStatus::class,
             'type' => PublicationType::class,
+            'category' => ArticleCategory::class,
             'year' => 'integer',
             'payload' => 'array',
             'received_at' => 'datetime',

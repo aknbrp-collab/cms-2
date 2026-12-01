@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Webhooks;
 
+use App\Enums\ArticleCategory;
 use App\Enums\ContentStatus;
 use App\Enums\PublicationType;
 use App\Enums\SiakadArticleStatus;
@@ -34,6 +35,8 @@ class SiakadWebhookController extends Controller
         $data = $this->validated($request, 'articles.received', [
             'id' => ['required', 'string', 'max:191'],
             'type' => ['nullable', Rule::enum(PublicationType::class)],
+            // Contract 1.3: an article's section on the website; ignored for other types.
+            'category' => ['exclude_unless:type,'.PublicationType::Article->value, 'required', Rule::enum(ArticleCategory::class)],
             'title' => ['required', 'string', 'max:255'],
             'authors' => ['required'],
             'authors.*' => ['string', 'max:255'],
@@ -82,7 +85,7 @@ class SiakadWebhookController extends Controller
             'review_note' => $article->status === SiakadArticleStatus::Rejected ? $article->review_note : null,
             'reviewed_at' => $article->reviewed_at?->toIso8601String(),
             'changes_pending_review' => $article->updated_after_approval && $article->status === SiakadArticleStatus::UnderReview,
-            'public_url' => $isPublic ? $publication->site->url('publikasi/'.$publication->slug) : null,
+            'public_url' => $isPublic ? $publication->site->url($publication->publicPath()) : null,
             'received_at' => $article->received_at->toIso8601String(),
         ]);
     }

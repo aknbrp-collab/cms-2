@@ -8,6 +8,7 @@ use App\Concerns\HasSeo;
 use App\Concerns\HasVisibility;
 use App\Concerns\HasWorkflow;
 use App\Contracts\Reviewable;
+use App\Enums\ArticleCategory;
 use App\Enums\ContentStatus;
 use App\Enums\PublicationType;
 use Database\Factories\PublicationFactory;
@@ -28,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string $site_id
  * @property string|null $author_id
  * @property PublicationType $type
+ * @property ArticleCategory|null $category
  * @property string $title
  * @property string $slug
  * @property string $authors
@@ -58,7 +60,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'site_id', 'author_id', 'type', 'title', 'slug', 'authors', 'abstract', 'body', 'year', 'journal_id',
+    'site_id', 'author_id', 'type', 'category', 'title', 'slug', 'authors', 'abstract', 'body', 'year', 'journal_id',
     'volume', 'issue', 'pages', 'doi', 'keywords', 'file_id', 'image_id', 'image_caption', 'external_url', 'publish_at',
     'external_source', 'external_id',
 ])]
@@ -98,8 +100,28 @@ class Publication extends Model implements Reviewable
     {
         return [
             'type' => PublicationType::class,
+            'category' => ArticleCategory::class,
             'year' => 'integer',
         ];
+    }
+
+    /**
+     * Whether this is an article written in SIAKAD (contract 1.3), shown in
+     * the Artikel section rather than with the other publications.
+     */
+    public function isArticle(): bool
+    {
+        return $this->type === PublicationType::Article && $this->category !== null;
+    }
+
+    /**
+     * Path of the public page on the site, e.g. "artikel/kajian-hadits/sanad-dan-matan".
+     */
+    public function publicPath(): string
+    {
+        return $this->isArticle()
+            ? 'artikel/'.$this->category?->value.'/'.$this->slug
+            : 'publikasi/'.$this->slug;
     }
 
     /**
