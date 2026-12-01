@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Site\AdmissionDocumentController;
+use App\Http\Controllers\Site\ArticleController;
 use App\Http\Controllers\Site\DirectoryController;
 use App\Http\Controllers\Site\ModuleController;
 use App\Http\Controllers\Site\SiteController;
@@ -85,6 +86,9 @@ Route::middleware(ResolveSite::class)->name('site.')->group(function () {
     Route::get('dosen/{slug}', [DirectoryController::class, 'lecturer'])->name('lecturers.show');
     Route::get('program', [DirectoryController::class, 'programs'])->name('programs.index');
     Route::get('program/{slug}', [DirectoryController::class, 'program'])->name('programs.show');
+    Route::get('artikel', [ArticleController::class, 'index'])->name('articles.index');
+    Route::get('artikel/{category}', [ArticleController::class, 'index'])->where('category', '[a-z0-9-]+')->name('articles.category');
+    Route::get('artikel/{category}/{slug}', [ArticleController::class, 'show'])->where('category', '[a-z0-9-]+')->name('articles.show');
     Route::get('publikasi', [DirectoryController::class, 'publications'])->name('publications.index');
     Route::get('publikasi/{slug}', [DirectoryController::class, 'publication'])->name('publications.show');
     Route::get('jurnal', [DirectoryController::class, 'journals'])->name('journals.index');

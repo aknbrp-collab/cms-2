@@ -149,8 +149,8 @@ class DirectoryController extends Controller
         return $this->theme->view('lecturers.show', [
             'seo' => Seo::forSite($site, $lecturer->name),
             'lecturer' => $lecturer,
-            'publications' => $site->hasModule('publications')
-                ? Publication::query()->published()->whereLike('authors', '%'.$this->surname($lecturer->name).'%')->latest('year')->limit(10)->get()
+            'articles' => $site->hasModule('publications')
+                ? Publication::query()->articles()->published()->whereLike('authors', '%'.$this->surname($lecturer->name).'%')->latest('published_at')->limit(10)->get()
                 : collect(),
         ]);
     }
@@ -189,8 +189,9 @@ class DirectoryController extends Controller
             'type' => $type,
             'year' => $year,
             'search' => $search,
-            'years' => Publication::query()->published()->distinct()->orderByDesc('year')->pluck('year'),
+            'years' => Publication::query()->withoutArticles()->published()->distinct()->orderByDesc('year')->pluck('year'),
             'publications' => Publication::query()
+                ->withoutArticles()
                 ->published()
                 ->with('journal')
                 ->when($type, fn ($query, PublicationType $type) => $query->where('type', $type->value))
@@ -206,10 +207,14 @@ class DirectoryController extends Controller
         ]);
     }
 
-    public function publication(string $slug): View
+    public function publication(string $slug): View|RedirectResponse
     {
         $site = $this->site('publications');
         $publication = Publication::query()->published()->with(['journal', 'file.media', 'image.media', 'seo.ogImage.media'])->where('slug', $slug)->firstOrFail();
+
+        if ($publication->isArticle()) {
+            return redirect()->route('site.articles.show', [$publication->category, $publication->slug], 301);
+        }
 
         return $this->theme->view('publications.show', [
             'seo' => Seo::forContent($site, $publication),

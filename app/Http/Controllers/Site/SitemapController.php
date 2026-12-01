@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\ArticleCategory;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\EducationUnit;
@@ -83,8 +84,16 @@ class SitemapController extends Controller
         }
 
         if ($site->hasModule('publications')) {
-            $urls = $urls->concat($this->indexable(Publication::query()->published())->get(['slug', 'updated_at'])
+            $urls = $urls->concat($this->indexable(Publication::query()->withoutArticles()->published())->get(['slug', 'updated_at'])
                 ->map(fn (Publication $publication) => ['loc' => route('site.publications.show', $publication->slug), 'lastmod' => $publication->updated_at]));
+
+            // The Artikel section: its pages per category, then the articles.
+            $urls->push(['loc' => route('site.articles.index'), 'lastmod' => null]);
+            foreach (ArticleCategory::cases() as $category) {
+                $urls->push(['loc' => route('site.articles.category', $category), 'lastmod' => null]);
+            }
+            $urls = $urls->concat($this->indexable(Publication::query()->articles()->published())->get(['slug', 'category', 'updated_at'])
+                ->map(fn (Publication $article) => ['loc' => route('site.articles.show', [$article->category, $article->slug]), 'lastmod' => $article->updated_at]));
         }
 
         if ($site->hasModule('legal_questions')) {

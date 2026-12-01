@@ -276,20 +276,20 @@
         </section>
     @endif
 
-    {{-- Research and publications. --}}
-    @if ($publications->isNotEmpty())
+    {{-- Newest articles written in SIAKAD. --}}
+    @if ($articles->isNotEmpty())
         <section class="bg-surface py-16">
             <div class="{{ $container }} flex flex-col gap-8">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div class="flex max-w-2xl flex-col gap-2">
-                        <span class="site-eyebrow">{{ __('Publikasi & Riset Ilmiah') }}</span>
-                        <h2 class="site-heading text-balance">{{ __('Bahtsul Masail, Jurnal & Repositori') }}</h2>
+                        <span class="site-eyebrow">{{ __('Artikel') }}</span>
+                        <h2 class="site-heading text-balance">{{ __('Kajian Hadits, Kajian Umum & Mozaik') }}</h2>
                     </div>
-                    <a href="{{ route('site.publications.index') }}" class="site-link">{{ __('Kunjungi repositori') }} <x-site.icon name="arrow_forward" class="text-[18px]!" /></a>
+                    <a href="{{ route('site.articles.index') }}" class="site-link">{{ __('Semua artikel') }} <x-site.icon name="arrow_forward" class="text-[18px]!" /></a>
                 </div>
                 <div class="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($publications as $publication)
-                        <x-site.publication-item :publication="$publication" />
+                    @foreach ($articles as $article)
+                        <x-site.article-card :article="$article" />
                     @endforeach
                 </div>
             </div>

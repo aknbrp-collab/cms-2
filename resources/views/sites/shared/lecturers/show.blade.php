@@ -39,14 +39,14 @@
                 </section>
             @endif
 
-            @if ($publications->isNotEmpty())
+            @if ($articles->isNotEmpty())
                 <section>
-                    <h2 class="mb-3 text-xl font-bold text-on-surface">{{ __('Publikasi Terkait') }}</h2>
+                    <h2 class="mb-3 text-xl font-bold text-on-surface">{{ __('Artikel') }}</h2>
                     <ul class="site-card divide-y divide-border-subtle">
-                        @foreach ($publications as $publication)
+                        @foreach ($articles as $article)
                             <li class="p-4">
-                                <a href="{{ route('site.publications.show', $publication->slug) }}" class="font-semibold text-on-surface hover:text-brand">{{ $publication->title }}</a>
-                                <p class="mt-1 text-xs text-muted">{{ $publication->type->label() }} · {{ $publication->year }}</p>
+                                <a href="{{ route('site.articles.show', [$article->category, $article->slug]) }}" class="font-semibold text-on-surface hover:text-brand">{{ $article->title }}</a>
+                                <p class="mt-1 text-xs text-muted">{{ $article->category->label() }} · {{ $article->published_at?->translatedFormat('d F Y') }}</p>
                             </li>
                         @endforeach
                     </ul>

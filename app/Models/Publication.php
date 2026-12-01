@@ -13,6 +13,7 @@ use App\Enums\ContentStatus;
 use App\Enums\PublicationType;
 use Database\Factories\PublicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -112,6 +113,26 @@ class Publication extends Model implements Reviewable
     public function isArticle(): bool
     {
         return $this->type === PublicationType::Article && $this->category !== null;
+    }
+
+    /**
+     * Articles written in SIAKAD (the Artikel section).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeArticles(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('type'), PublicationType::Article->value)->whereNotNull($query->qualifyColumn('category'));
+    }
+
+    /**
+     * Everything except those articles (the publication repository).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithoutArticles(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('type'), '!=', PublicationType::Article->value);
     }
 
     /**

@@ -83,8 +83,8 @@ class SiteController extends Controller
             'slides' => $site->hasModule('hero_slides')
                 ? HeroSlide::query()->active()->with('image.media')->get()->filter(fn (HeroSlide $slide) => $slide->image !== null)->values()
                 : collect(),
-            'publications' => $site->hasModule('publications')
-                ? Publication::query()->published()->with('journal')->latest('published_at')->limit(3)->get()
+            'articles' => $site->hasModule('publications')
+                ? Publication::query()->articles()->published()->with('image.media')->latest('published_at')->limit(3)->get()
                 : collect(),
         ]);
     }
