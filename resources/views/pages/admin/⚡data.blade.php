@@ -3,11 +3,13 @@
 use App\Jobs\PurgeData;
 use App\Jobs\RestoreBackup;
 use App\Jobs\RunBackup;
+use App\Jobs\WipeData;
 use App\Services\Backups;
 use App\Services\DataPurge;
 use App\Services\Restore\BackupRestorer;
 use App\Services\Restore\RestoreStatus;
 use App\Support\Audit;
+use App\Support\DataGroups;
 use Flux\Flux;
 use Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
 use Illuminate\Support\Carbon;
@@ -40,6 +42,13 @@ new #[Title('Data & backups')] class extends Component {
 
     public string $purgeConfirmation = '';
 
+    /** @var list<string> Data groups ticked for deletion (see DataGroups). */
+    public array $wipeGroups = [];
+
+    public string $wipePassword = '';
+
+    public string $wipeConfirmation = '';
+
     public function mount(): void
     {
         $this->authorize('data.view');
@@ -59,6 +68,67 @@ new #[Title('Data & backups')] class extends Component {
     public function purging(): bool
     {
         return PurgeData::running();
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    #[Computed]
+    public function wipeCounts(): array
+    {
+        return DataGroups::counts();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    #[Computed]
+    public function wipeStatus(): ?array
+    {
+        return WipeData::status();
+    }
+
+    #[Computed]
+    public function wiping(): bool
+    {
+        return WipeData::running();
+    }
+
+    public function startWipe(): void
+    {
+        $this->authorize('data.purge');
+        $this->validate([
+            'wipeGroups' => ['required', 'array', 'min:1'],
+            'wipeGroups.*' => ['in:'.implode(',', array_keys(DataGroups::TABLES))],
+            'wipePassword' => ['required', 'current_password'],
+            'wipeConfirmation' => ['required', 'in:DELETE'],
+        ], ['wipeConfirmation.in' => __('Type DELETE in capitals.'), 'wipeGroups.required' => __('Tick at least one group.')], [
+            'wipePassword' => __('password'), 'wipeConfirmation' => __('confirmation'),
+        ]);
+
+        if ($this->busy()) {
+            $this->addError('wipeConfirmation', __('A backup, restore or clean-up is already running.'));
+
+            return;
+        }
+
+        $groups = DataGroups::normalize($this->wipeGroups);
+        $actor = Auth::user()->name;
+        WipeData::setStatus(['state' => 'queued', 'groups' => $groups, 'by' => $actor, 'started_at' => now()->toIso8601String()]);
+        Audit::record('data.wipe_started', meta: ['groups' => $groups]);
+        WipeData::dispatch($groups, $actor);
+
+        $this->reset('wipeGroups', 'wipePassword', 'wipeConfirmation');
+        unset($this->wipeStatus, $this->wiping);
+        Flux::toast(variant: 'success', text: __('Deleting started. A backup is taken first.'));
+    }
+
+    /**
+     * Whether a backup, restore, clean-up or wipe is running.
+     */
+    protected function busy(): bool
+    {
+        return $this->restoring || $this->purging || $this->wiping || app(Backups::class)->running();
     }
 
     public function updatedPurgeKind(): void
@@ -89,7 +159,7 @@ new #[Title('Data & backups')] class extends Component {
             'purgeConfirmation' => ['required', 'in:DELETE'],
         ], ['purgeConfirmation.in' => __('Type DELETE in capitals.')], ['purgePassword' => __('password'), 'purgeConfirmation' => __('confirmation')]);
 
-        if ($this->purging || $this->restoring || app(Backups::class)->running()) {
+        if ($this->busy()) {
             $this->addError('purgeConfirmation', __('A backup, restore or clean-up is already running.'));
 
             return;
@@ -224,7 +294,7 @@ new #[Title('Data & backups')] class extends Component {
             return;
         }
 
-        if ($this->restoring || $this->purging || app(Backups::class)->running()) {
+        if ($this->busy()) {
             $this->addError('restoreConfirmation', __('A backup, restore or clean-up is already running.'));
 
             return;
@@ -250,7 +320,7 @@ new #[Title('Data & backups')] class extends Component {
         $this->authorize('data.backup');
         $backups = app(Backups::class);
 
-        if ($this->restoring || $this->purging) {
+        if ($this->restoring || $this->purging || $this->wiping) {
             Flux::toast(variant: 'warning', text: __('A restore or clean-up is running.'));
 
             return;
@@ -287,7 +357,7 @@ new #[Title('Data & backups')] class extends Component {
      */
     public function refreshStatus(): void
     {
-        unset($this->status, $this->running, $this->restoreStatus, $this->restoring, $this->purgeStatus, $this->purging);
+        unset($this->status, $this->running, $this->restoreStatus, $this->restoring, $this->purgeStatus, $this->purging, $this->wipeStatus, $this->wiping, $this->wipeCounts);
 
         if (! $this->running && ! $this->restoring) {
             unset($this->destinations);
@@ -295,7 +365,7 @@ new #[Title('Data & backups')] class extends Component {
     }
 }; ?>
 
-<div class="flex w-full flex-1 flex-col gap-6" @if ($this->running || $this->restoring || $this->purging) wire:poll.3s="refreshStatus" @endif>
+<div class="flex w-full flex-1 flex-col gap-6" @if ($this->running || $this->restoring || $this->purging || $this->wiping) wire:poll.3s="refreshStatus" @endif>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl">{{ __('Data & backups') }}</flux:heading>
@@ -383,6 +453,7 @@ new #[Title('Data & backups')] class extends Component {
 
     @can('data.purge')
         @include('pages.admin.partials.data-purge')
+        @include('pages.admin.partials.data-wipe')
     @endcan
 
     <flux:modal name="restore-backup" class="w-full md:w-[36rem]">
