@@ -52,6 +52,10 @@ return [
     |
     */
 
+    // Largest backup .zip that can be uploaded on the Data page (it arrives in
+    // 8 MB pieces, so PHP and nginx limits do not apply).
+    'backup_upload_max_mb' => (int) env('CMS_BACKUP_UPLOAD_MAX_MB', 4096),
+
     'retention' => [
         'integration_logs' => (int) env('CMS_RETAIN_INTEGRATION_LOGS_DAYS', 180),
         // Uploaded admission documents, counted from the period's closing date. Empty = keep.

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DownloadBackupController;
 use App\Http\Controllers\Admin\ExportRegistrationsController;
 use App\Http\Controllers\Admin\SocialConnectController;
 use App\Http\Controllers\Admin\SwitchSiteController;
+use App\Http\Controllers\Admin\UploadBackupChunkController;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\SetAdminSite;
 use Illuminate\Support\Facades\Route;
@@ -129,4 +130,7 @@ Route::middleware(['auth', 'verified', EnsureAdminAccess::class, SetAdminSite::c
     Route::get('data/download', DownloadBackupController::class)
         ->middleware('can:data.backup')
         ->name('admin.data.download');
+    Route::post('data/upload', UploadBackupChunkController::class)
+        ->middleware(['can:data.restore', 'throttle:600,1'])
+        ->name('admin.data.upload');
 });

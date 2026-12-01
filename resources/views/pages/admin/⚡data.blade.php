@@ -178,6 +178,20 @@ new #[Title('Data & backups')] class extends Component {
         return Str::beforeLast(basename($this->restorePath), '.zip');
     }
 
+    /**
+     * Called by the upload card when a backup has arrived: show it in the
+     * list and open the restore dialog for it.
+     */
+    public function backupUploaded(string $path): void
+    {
+        $this->authorize('data.restore');
+        app(Backups::class)->find('local', $path) ?? abort(404);
+
+        unset($this->destinations);
+        Flux::toast(variant: 'success', text: __('Backup uploaded. Check it, then restore it if you want.'));
+        $this->chooseRestore('local', $path);
+    }
+
     public function chooseRestore(string $disk, string $path): void
     {
         $this->authorize('data.restore');
@@ -362,6 +376,10 @@ new #[Title('Data & backups')] class extends Component {
             @endif
         </flux:card>
     @endforeach
+
+    @can('data.restore')
+        @include('pages.admin.partials.data-upload')
+    @endcan
 
     @can('data.purge')
         @include('pages.admin.partials.data-purge')
