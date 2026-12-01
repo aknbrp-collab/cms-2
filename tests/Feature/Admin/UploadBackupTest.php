@@ -71,7 +71,7 @@ test('a backup arrives in pieces, is checked and joins the backups on this serve
 
     Storage::disk('local')->assertExists('cms-pondok/2026-12-01-14-30-00.zip');
     expect(md5_file(Storage::disk('local')->path('cms-pondok/2026-12-01-14-30-00.zip')))->toBe(md5_file($file))
-        ->and(File::glob($this->storage.'/app/private/backup-uploads/*.part'))->toBe([])
+        ->and(File::glob($this->storage.'/app/private/chunked-uploads/*.part'))->toBe([])
         ->and(AuditLog::query()->where('event', 'data.backup_uploaded')->sole()->meta)->toMatchArray(['original' => 'cadangan.zip']);
 
     // A second upload in the same second gets its own name.
@@ -93,7 +93,7 @@ test('pieces out of order, incomplete files and non-backups are refused', functi
     postPiece($notBackup, (string) Str::uuid(), 0, name: 'cadangan.rar')->assertUnprocessable()->assertJsonValidationErrors('name');
 
     expect(Storage::disk('local')->allFiles('cms-pondok'))->toBe([])
-        ->and(File::glob($this->storage.'/app/private/backup-uploads/*.part'))->toBe([]);
+        ->and(File::glob($this->storage.'/app/private/chunked-uploads/*.part'))->toBe([]);
 });
 
 test('only users who may restore can upload', function () {

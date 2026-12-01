@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdmissionDocumentFileController;
 use App\Http\Controllers\Admin\AlumniTemplateController;
 use App\Http\Controllers\Admin\DownloadBackupController;
 use App\Http\Controllers\Admin\ExportRegistrationsController;
+use App\Http\Controllers\Admin\InstagramUploadController;
 use App\Http\Controllers\Admin\SocialConnectController;
 use App\Http\Controllers\Admin\SwitchSiteController;
 use App\Http\Controllers\Admin\UploadBackupChunkController;
@@ -130,6 +131,17 @@ Route::middleware(['auth', 'verified', EnsureAdminAccess::class, SetAdminSite::c
     Route::get('data/download', DownloadBackupController::class)
         ->middleware('can:data.backup')
         ->name('admin.data.download');
+    Route::livewire('data/instagram', 'pages::admin.instagram-import')
+        ->middleware('can:posts.publish')
+        ->name('admin.instagram-import');
+    Route::post('data/instagram/upload', [InstagramUploadController::class, 'upload'])
+        ->middleware(['can:posts.publish', 'throttle:600,1'])
+        ->name('admin.instagram-import.upload');
+    Route::get('data/instagram/{import}/{key}/{number}', [InstagramUploadController::class, 'photo'])
+        ->whereUuid('import')
+        ->whereNumber('number')
+        ->middleware('can:posts.publish')
+        ->name('admin.instagram-import.photo');
     Route::post('data/upload', UploadBackupChunkController::class)
         ->middleware(['can:data.restore', 'throttle:600,1'])
         ->name('admin.data.upload');

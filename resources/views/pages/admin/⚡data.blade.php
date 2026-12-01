@@ -451,6 +451,16 @@ new #[Title('Data & backups')] class extends Component {
         @include('pages.admin.partials.data-upload')
     @endcan
 
+    @can('posts.publish')
+        <flux:card class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <flux:heading class="flex items-center gap-2"><flux:icon.photo class="size-5 text-zinc-500" /> {{ __('Import from Instagram') }}</flux:heading>
+                <flux:text size="sm" class="mt-1">{{ __('Turn the posts of an Instagram data export into published news, once, when starting the website.') }}</flux:text>
+            </div>
+            <flux:button :href="route('admin.instagram-import')" wire:navigate icon="arrow-right">{{ __('Open') }}</flux:button>
+        </flux:card>
+    @endcan
+
     @can('data.purge')
         @include('pages.admin.partials.data-purge')
         @include('pages.admin.partials.data-wipe')
