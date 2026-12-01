@@ -67,7 +67,7 @@
                     </flux:sidebar.group>
                 @endcanany
 
-                @canany(['siakad_articles.view', 'legal_questions.view', 'integration_logs.view'])
+                @canany(['siakad_articles.view', 'legal_questions.view', 'integration_logs.view', 'siakad_integration.view'])
                     <flux:sidebar.group :heading="__('SIAKAD')" class="grid">
                         @can('legal_questions.view')
                             <flux:sidebar.item icon="scale" :href="route('admin.legal-questions.index')" :current="request()->routeIs('admin.legal-questions.*')" wire:navigate>
@@ -82,6 +82,11 @@
                         @can('integration_logs.view')
                             <flux:sidebar.item icon="arrows-right-left" :href="route('admin.integration-logs')" :current="request()->routeIs('admin.integration-logs')" wire:navigate>
                                 {{ __('Integration log') }}
+                            </flux:sidebar.item>
+                        @endcan
+                        @can('siakad_integration.view')
+                            <flux:sidebar.item icon="link" :href="route('admin.siakad-integration')" :current="request()->routeIs('admin.siakad-integration')" wire:navigate>
+                                {{ __('SIAKAD integration') }}
                             </flux:sidebar.item>
                         @endcan
                     </flux:sidebar.group>

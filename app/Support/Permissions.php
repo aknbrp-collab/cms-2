@@ -32,6 +32,7 @@ class Permissions
         'media' => ['view', 'create', 'update', 'delete'],
         'audit_logs' => ['view'],
         'data' => ['view', 'backup', 'restore', 'purge'],
+        'siakad_integration' => ['view', 'update'],
         'integration_logs' => ['view', 'retry'],
         'siakad_articles' => ['view', 'review', 'publish'],
         'legal_questions' => ['view', 'moderate', 'forward', 'publish'],

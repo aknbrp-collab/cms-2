@@ -30,6 +30,7 @@ use App\Policies\PublicationPolicy;
 use App\Siakad\FakeSiakadClient;
 use App\Siakad\HttpSiakadClient;
 use App\Siakad\SiakadClient;
+use App\Siakad\SiakadSettings;
 use App\Support\Audit;
 use App\Support\ContentTypes;
 use App\Support\CurrentSite;
@@ -70,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // SIAKAD connection saved on the admin page overrides the .env values.
+        SiakadSettings::apply();
         $this->configureDefaults();
         $this->configureMorphMap();
         $this->configureLivewire();

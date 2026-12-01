@@ -42,6 +42,7 @@ class AdminLabels
             'media' => __('Media library'),
             'audit_logs' => __('Audit logs'),
             'data' => __('Data & backups'),
+            'siakad_integration' => __('SIAKAD integration'),
             'integration_logs' => __('Integration log'),
             'siakad_articles' => __('SIAKAD articles'),
             'legal_questions' => __('Tanya Hukum'),

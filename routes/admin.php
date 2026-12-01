@@ -86,6 +86,9 @@ Route::middleware(['auth', 'verified', EnsureAdminAccess::class, SetAdminSite::c
     Route::livewire('siakad/articles/{article}', 'pages::admin.siakad-articles.show')->name('admin.siakad-articles.show');
     Route::livewire('tanya-hukum', 'pages::admin.legal-questions.index')->name('admin.legal-questions.index');
     Route::livewire('tanya-hukum/{question}', 'pages::admin.legal-questions.show')->name('admin.legal-questions.show');
+    Route::livewire('integrations/siakad', 'pages::admin.siakad-integration')
+        ->middleware('can:siakad_integration.view')
+        ->name('admin.siakad-integration');
     Route::livewire('integration-logs', 'pages::admin.integration-logs')
         ->middleware('can:integration_logs.view')
         ->name('admin.integration-logs');
