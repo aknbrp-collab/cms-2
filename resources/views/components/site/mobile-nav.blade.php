@@ -20,7 +20,20 @@
                         </button>
                         <ul x-show="sub" x-transition class="ms-3 space-y-1 border-s border-border-subtle ps-3">
                             @foreach ($item->children as $child)
-                                <li><a href="{{ $child->href() }}" @if ($child->open_in_new_tab) target="_blank" rel="noopener" @endif class="block rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-low hover:text-brand">{{ $child->label }}</a></li>
+                                @if ($child->children->isNotEmpty())
+                                    <li x-data="{ nested: false }">
+                                        <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-sm text-on-surface-variant hover:bg-surface-low" x-on:click="nested = ! nested" :aria-expanded="nested">
+                                            {{ $child->label }} <x-site.icon name="expand_more" class="transition" x-bind:class="nested && 'rotate-180'" />
+                                        </button>
+                                        <ul x-show="nested" x-transition class="ms-3 space-y-1 border-s border-border-subtle ps-3">
+                                            @foreach ($child->children as $grandchild)
+                                                <li><a href="{{ $grandchild->href() }}" @if ($grandchild->open_in_new_tab) target="_blank" rel="noopener" @endif class="block rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-low hover:text-brand">{{ $grandchild->label }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                @else
+                                    <li><a href="{{ $child->href() }}" @if ($child->open_in_new_tab) target="_blank" rel="noopener" @endif class="block rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-low hover:text-brand">{{ $child->label }}</a></li>
+                                @endif
                             @endforeach
                         </ul>
                     @else

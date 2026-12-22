@@ -65,11 +65,7 @@
                                 {{ $item->label }} <x-site.icon name="expand_more" class="text-[16px]!" />
                             </button>
                             <div class="invisible absolute start-0 top-full z-50 w-64 pt-3 opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                                <div class="rounded-md border border-border-subtle bg-surface-card py-2 shadow-lg">
-                                    @foreach ($item->children as $child)
-                                        <a href="{{ $child->href() }}" @if ($child->open_in_new_tab) target="_blank" rel="noopener" @endif class="block px-4 py-2 text-sm text-on-surface-variant transition-colors hover:bg-surface-low hover:text-brand">{{ $child->label }}</a>
-                                    @endforeach
-                                </div>
+                                <x-site.dropdown-links :items="$item->children" :flip="$loop->remaining < 2" panel-class="rounded-md border border-border-subtle bg-surface-card py-2 shadow-lg" />
                             </div>
                         </div>
                     @else

@@ -44,8 +44,9 @@ class SiteTheme
     }
 
     /**
-     * Top-level items of a menu with their children, in order. Hidden items
-     * (with their sub-links) and links to hidden or unpublished targets are left out.
+     * Top-level items of a menu with their children, up to three levels, in
+     * order. Hidden items (with their sub-links) and links to hidden or
+     * unpublished targets are left out.
      *
      * @return Collection<int, MenuItem>
      */
@@ -57,12 +58,31 @@ class SiteTheme
             return new Collection;
         }
 
-        return $menu->rootItems()
+        return $this->publicItems($menu->rootItems()
             ->visible()
-            ->with(['linkable', 'children' => fn ($query) => $query->visible(), 'children.linkable'])
-            ->get()
+            ->with([
+                'linkable',
+                'children' => fn ($query) => $query->visible(),
+                'children.linkable',
+                'children.children' => fn ($query) => $query->visible(),
+                'children.children.linkable',
+            ])
+            ->get());
+    }
+
+    /**
+     * Leave out links to hidden or unpublished targets, at every loaded level.
+     *
+     * @param  Collection<int, MenuItem>  $items
+     * @return Collection<int, MenuItem>
+     */
+    protected function publicItems(Collection $items): Collection
+    {
+        return $items
             ->filter(fn (MenuItem $item) => $item->targetIsPublic())
-            ->each(fn (MenuItem $item) => $item->setRelation('children', $item->children->filter(fn (MenuItem $child) => $child->targetIsPublic())->values()))
+            ->each(fn (MenuItem $item) => $item->relationLoaded('children')
+                ? $item->setRelation('children', $this->publicItems($item->children))
+                : $item)
             ->values();
     }
 

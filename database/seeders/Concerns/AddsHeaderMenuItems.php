@@ -10,7 +10,7 @@ use App\Models\Site;
 
 /**
  * Adds links to a site's header menu without disturbing what the admin has
- * built: nothing is added when an item with the same label already exists.
+ * built: nothing is added when it already exists, at any level.
  */
 trait AddsHeaderMenuItems
 {
@@ -25,7 +25,7 @@ trait AddsHeaderMenuItems
         $menu = Menu::for($site, MenuLocation::Header);
         $topLevel = $menu->items()->whereNull('parent_id');
 
-        if ((clone $topLevel)->where('label', $label)->exists()) {
+        if ($menu->items()->where('label', $label)->where(fn ($query) => $query->whereNull('parent_id')->orHas('children'))->exists()) {
             return;
         }
 

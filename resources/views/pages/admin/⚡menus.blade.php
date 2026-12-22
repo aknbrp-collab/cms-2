@@ -16,6 +16,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Menus')] class extends Component {
+    public const MAX_LEVELS = 3;
+
     #[Url]
     public string $location = 'header';
 
@@ -53,7 +55,41 @@ new #[Title('Menus')] class extends Component {
     #[Computed]
     public function rootItems(): Collection
     {
-        return $this->menu?->rootItems()->with(['children.linkable', 'linkable'])->get() ?? new Collection;
+        return $this->menu?->rootItems()->with(['linkable', 'children.linkable', 'children.children.linkable'])->get() ?? new Collection;
+    }
+
+    /**
+     * Items the edited link can be placed under: not itself or one of its own
+     * sub-links, and never deeper than MAX_LEVELS.
+     *
+     * @return array<string, string>  item id => label, indented per level
+     */
+    #[Computed]
+    public function parentOptions(): array
+    {
+        $editing = $this->editingId ? $this->findItem($this->editingId) : null;
+        $levels = match (true) {
+            $editing === null, ! $editing->children()->exists() => 1,
+            ! $editing->children()->has('children')->exists() => 2,
+            default => 3,
+        };
+        $options = [];
+
+        foreach ($this->rootItems as $root) {
+            if ($root->id === $editing?->id || 1 + $levels > self::MAX_LEVELS) {
+                continue;
+            }
+
+            $options[$root->id] = $root->label;
+
+            foreach ($root->children as $child) {
+                if ($child->id !== $editing?->id && 2 + $levels <= self::MAX_LEVELS) {
+                    $options[$child->id] = "— {$child->label}";
+                }
+            }
+        }
+
+        return $options;
     }
 
     /**
@@ -120,17 +156,14 @@ new #[Title('Menus')] class extends Component {
                     default => 'prohibited',
                 },
             ],
-            'parentId' => ['nullable', Rule::exists('menu_items', 'id')->where('menu_id', $menu->id)->whereNull('parent_id')],
+            'parentId' => ['nullable', Rule::in(array_keys($this->parentOptions))],
             'openInNewTab' => ['boolean'],
-        ], ['url.regex' => __('Start the link with https://, / or #.')]);
+        ], [
+            'url.regex' => __('Start the link with https://, / or #.'),
+            'parentId.in' => __('This link cannot go there: a menu has at most three levels.'),
+        ]);
 
         $item = $this->editingId ? $this->findItem($this->editingId) : new MenuItem(['menu_id' => $menu->id]);
-
-        if ($this->editingId && $this->parentId === $item->id) {
-            $this->addError('parentId', __('An item cannot be its own parent.'));
-
-            return;
-        }
 
         $parentChanged = ! $item->exists || $item->parent_id !== ($this->parentId ?: null);
 
@@ -153,8 +186,6 @@ new #[Title('Menus')] class extends Component {
         }
 
         $item->save();
-        // A parent that becomes a child would leave its own children three levels deep.
-        $item->children()->update(['parent_id' => $item->parent_id === null ? $item->id : $item->parent_id]);
 
         $this->refreshItems();
         Flux::modal('menu-item-form')->close();
@@ -216,12 +247,13 @@ new #[Title('Menus')] class extends Component {
 
     protected function refreshItems(): void
     {
-        unset($this->rootItems);
+        unset($this->rootItems, $this->parentOptions);
     }
 
     protected function resetForm(): void
     {
         $this->reset('editingId', 'label', 'type', 'url', 'linkableId', 'parentId', 'openInNewTab');
+        unset($this->parentOptions);
         $this->resetValidation();
     }
 }; ?>
@@ -230,7 +262,7 @@ new #[Title('Menus')] class extends Component {
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl">{{ __('Menus') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('Navigation links of the public website. Up to two levels.') }}</flux:text>
+            <flux:text class="mt-1">{{ __('Navigation links of the public website. Up to three levels.') }}</flux:text>
         </div>
         @if (current_site())
             @can('menus.update')
@@ -251,11 +283,17 @@ new #[Title('Menus')] class extends Component {
         <flux:card class="max-w-3xl">
             @forelse ($this->rootItems as $item)
                 <div wire:key="item-{{ $item->id }}" class="border-b border-zinc-100 py-2 last:border-0 dark:border-zinc-700">
-                    @include('pages.admin.partials.menu-item-row', ['item' => $item, 'first' => $loop->first, 'last' => $loop->last, 'child' => false])
+                    @include('pages.admin.partials.menu-item-row', ['item' => $item, 'first' => $loop->first, 'last' => $loop->last, 'canAddChild' => true])
 
                     @foreach ($item->children as $child)
                         <div wire:key="item-{{ $child->id }}" class="ms-8 mt-1">
-                            @include('pages.admin.partials.menu-item-row', ['item' => $child, 'first' => $loop->first, 'last' => $loop->last, 'child' => true])
+                            @include('pages.admin.partials.menu-item-row', ['item' => $child, 'first' => $loop->first, 'last' => $loop->last, 'canAddChild' => true])
+
+                            @foreach ($child->children as $grandchild)
+                                <div wire:key="item-{{ $grandchild->id }}" class="ms-8 mt-1">
+                                    @include('pages.admin.partials.menu-item-row', ['item' => $grandchild, 'first' => $loop->first, 'last' => $loop->last, 'canAddChild' => false])
+                                </div>
+                            @endforeach
                         </div>
                     @endforeach
                 </div>
@@ -297,10 +335,8 @@ new #[Title('Menus')] class extends Component {
 
             <flux:select wire:model="parentId" :label="__('Parent')">
                 <option value="">{{ __('None (top level)') }}</option>
-                @foreach ($this->rootItems as $root)
-                    @if ($root->id !== $editingId)
-                        <option value="{{ $root->id }}">{{ $root->label }}</option>
-                    @endif
+                @foreach ($this->parentOptions as $id => $option)
+                    <option value="{{ $id }}">{{ $option }}</option>
                 @endforeach
             </flux:select>
 

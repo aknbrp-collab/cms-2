@@ -1,4 +1,4 @@
-{{-- One row of the menu builder. Expects $item, $first, $last and $child. --}}
+{{-- One row of the menu builder. Expects $item, $first, $last and $canAddChild. --}}
 <div @class(['flex items-center justify-between gap-3', 'opacity-60' => $item->is_hidden])>
     <div class="min-w-0">
         <div class="flex items-center gap-2">
@@ -13,9 +13,9 @@
 
     @can('menus.update')
         <div class="flex shrink-0 gap-1">
-            @unless ($child)
+            @if ($canAddChild)
                 <flux:button size="xs" variant="ghost" icon="plus" wire:click="create('{{ $item->id }}')" :tooltip="__('Add sub-link')" />
-            @endunless
+            @endif
             <x-admin.visibility-toggle :item="$item" size="xs" />
             <flux:button size="xs" variant="ghost" icon="arrow-up" wire:click="move('{{ $item->id }}', -1)" :disabled="$first" />
             <flux:button size="xs" variant="ghost" icon="arrow-down" wire:click="move('{{ $item->id }}', 1)" :disabled="$last" />
