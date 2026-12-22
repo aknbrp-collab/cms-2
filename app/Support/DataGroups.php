@@ -29,7 +29,7 @@ final class DataGroups
      * @var array<string, list<string>>
      */
     public const TABLES = [
-        'konten' => ['posts', 'categories', 'events', 'faqs', 'galleries', 'gallery_items'],
+        'konten' => ['posts', 'categories', 'events', 'faqs', 'galleries', 'gallery_items', 'downloads'],
         'profil' => [
             'leaders', 'facilities', 'achievements', 'extracurriculars', 'education_units', 'education_unit_subjects',
             'programs', 'courses', 'lecturers', 'organizations', 'hero_slides',
@@ -83,7 +83,7 @@ final class DataGroups
     public static function descriptions(): array
     {
         return [
-            'konten' => __('Posts, categories, agenda, FAQ, galleries.'),
+            'konten' => __('Posts, categories, agenda, FAQ, galleries, downloads.'),
             'profil' => __('Leaders, facilities, achievements, extracurriculars, education units, programs and courses, lecturers, organizations, homepage slides.'),
             'publikasi' => __('Publications, journals, Tanya Hukum questions, incoming SIAKAD articles.'),
             'pendaftaran' => __('Admission periods and requirements, registrations with their documents and WhatsApp messages.'),

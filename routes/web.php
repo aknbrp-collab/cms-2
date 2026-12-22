@@ -48,6 +48,10 @@ Route::middleware(ResolveSite::class)->name('site.')->group(function () {
     Route::get('/', [SiteController::class, 'home'])->name('home');
     Route::get('berita', [SiteController::class, 'posts'])->name('posts.index');
     Route::get('berita/{slug}', [SiteController::class, 'post'])->name('posts.show');
+    Route::get('rubrik', [SiteController::class, 'rubrik'])->name('rubrik.index');
+    Route::get('rubrik/{slug}', [SiteController::class, 'rubrikArticle'])->name('rubrik.show');
+    Route::get('download', [DirectoryController::class, 'downloads'])->name('downloads.index');
+    Route::get('download/{id}', [DirectoryController::class, 'download'])->whereUuid('id')->name('downloads.file');
     Route::get('pengumuman', [SiteController::class, 'announcements'])->name('announcements');
     Route::get('kategori/{slug}', [SiteController::class, 'category'])->name('categories.show');
 

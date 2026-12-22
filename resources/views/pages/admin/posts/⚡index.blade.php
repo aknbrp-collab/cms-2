@@ -67,11 +67,11 @@ new #[Title('Posts')] class extends ContentList {
 <div class="flex w-full flex-1 flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <flux:heading size="xl">{{ __('Posts') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('News, announcements and articles.') }}</flux:text>
+            <flux:heading size="xl">{{ $type === PostType::Rubrik->value ? __('Rubrik') : __('Posts') }}</flux:heading>
+            <flux:text class="mt-1">{{ $type === PostType::Rubrik->value ? __('Articles by santri and alumni.') : __('News, announcements and articles.') }}</flux:text>
         </div>
         @can('create', App\Models\Post::class)
-            <flux:button variant="primary" icon="plus" :href="route('admin.posts.create')" wire:navigate>{{ __('New post') }}</flux:button>
+            <flux:button variant="primary" icon="plus" :href="route('admin.posts.create', array_filter(['type' => $type]))" wire:navigate>{{ __('New post') }}</flux:button>
         @endcan
     </div>
 
@@ -85,7 +85,7 @@ new #[Title('Posts')] class extends ContentList {
         </flux:select>
         <flux:select wire:model.live="type" class="max-w-44">
             <option value="">{{ __('All types') }}</option>
-            @foreach (PostType::cases() as $case)
+            @foreach (PostType::forSite(current_site()) as $case)
                 <option value="{{ $case->value }}">{{ $case->label() }}</option>
             @endforeach
         </flux:select>
@@ -110,7 +110,7 @@ new #[Title('Posts')] class extends ContentList {
                     <flux:table.cell class="max-w-md">
                         <a href="{{ route('admin.posts.edit', $post) }}" wire:navigate class="font-medium hover:underline">{{ $post->title }}</a>
                         <x-admin.hidden-badge :item="$post" class="ms-1" />
-                        <div class="text-xs text-zinc-500">{{ $post->author?->name }}</div>
+                        <div class="text-xs text-zinc-500">{{ $post->isRubrik() ? collect([$post->author_name, $post->authorStatusLabel()])->filter()->join(' · ') : $post->author?->name }}</div>
                     </flux:table.cell>
                     @unless (current_site())
                         <flux:table.cell>{{ $post->site->name }}</flux:table.cell>

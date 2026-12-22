@@ -379,6 +379,10 @@ new #[Title('Data & backups')] class extends Component {
         @endcan
     </div>
 
+    @if (App\Support\Standby::enabled())
+        @include('pages.admin.partials.standby-status')
+    @endif
+
     @if ($status = $this->status)
         @if ($this->running)
             <flux:callout icon="arrow-path" color="sky" :heading="__('Backup running…')" :text="__('Started :time. You can leave this page; the backup continues.', ['time' => \Illuminate\Support\Carbon::parse($status['started_at'])->diffForHumans()])" />

@@ -4,6 +4,7 @@ namespace App\Cms;
 
 use App\Cms\Resources\Achievements;
 use App\Cms\Resources\Alumni;
+use App\Cms\Resources\Downloads;
 use App\Cms\Resources\EducationUnits;
 use App\Cms\Resources\Extracurriculars;
 use App\Cms\Resources\Facilities;
@@ -25,6 +26,7 @@ class Resources
         EducationUnits::class,
         Alumni::class,
         Testimonials::class,
+        Downloads::class,
         Programs::class,
         Lecturers::class,
         Journals::class,

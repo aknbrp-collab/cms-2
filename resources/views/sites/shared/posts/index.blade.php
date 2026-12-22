@@ -13,7 +13,7 @@
             {{-- Newest post as a wide lead card on the first page. --}}
             @if ($featured)
                 <article class="group site-card site-card-hover grid overflow-hidden lg:grid-cols-12">
-                    <a href="{{ route('site.posts.show', $featured->slug) }}" tabindex="-1" class="relative block aspect-[16/10] overflow-hidden bg-surface-container lg:col-span-7 lg:aspect-auto lg:min-h-80">
+                    <a href="{{ $featured->publicUrl() }}" tabindex="-1" class="relative block aspect-[16/10] overflow-hidden bg-surface-container lg:col-span-7 lg:aspect-auto lg:min-h-80">
                         <x-site.image :asset="$featured->featuredImage" :alt="$featured->title" class="absolute inset-0 h-full w-full transition duration-300 group-hover:scale-[1.03]" />
                     </a>
                     <div class="flex flex-col gap-3 p-6 md:p-8 lg:col-span-5 lg:justify-center">
@@ -24,8 +24,11 @@
                             <time datetime="{{ $featured->published_at?->toDateString() }}" class="site-meta">{{ $featured->published_at?->translatedFormat('d F Y') }}</time>
                         </div>
                         <h2 class="site-heading text-balance transition-colors group-hover:text-brand">
-                            <a href="{{ route('site.posts.show', $featured->slug) }}">{{ $featured->title }}</a>
+                            <a href="{{ $featured->publicUrl() }}">{{ $featured->title }}</a>
                         </h2>
+                        @if ($featured->isRubrik())
+                            <p class="site-meta inline-flex items-center gap-1.5"><x-site.icon name="person" class="text-[15px]!" /> {{ collect([$featured->author_name, $featured->authorStatusLabel()])->filter()->join(' · ') }}</p>
+                        @endif
                         @if ($featured->excerpt)
                             <p class="line-clamp-4 text-base leading-[26px] text-on-surface-variant">{{ $featured->excerpt }}</p>
                         @endif

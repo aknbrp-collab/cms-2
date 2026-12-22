@@ -128,7 +128,7 @@ class DemoContentSeeder extends Seeder
             ['Galeri', null, [['Foto', '/galeri?jenis=photo'], ['Video', '/galeri?jenis=video']]],
             ['Kontak', $pages['kontak']],
         ]);
-        $this->call([ProgramPendidikanSeeder::class, AlumniMenuSeeder::class, KolomAlumniSeeder::class, PondokPublikasiMenuSeeder::class]);
+        $this->call([ProgramPendidikanSeeder::class, AlumniMenuSeeder::class, PondokPublikasiMenuSeeder::class, RubrikSeeder::class, DownloadMenuSeeder::class]);
 
         $this->menu($site, MenuLocation::Footer, [
             ['Pengumuman', '/pengumuman'],

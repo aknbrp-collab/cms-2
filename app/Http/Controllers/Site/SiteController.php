@@ -22,6 +22,7 @@ use App\Support\Seo;
 use App\Support\SiteTheme;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 
 /**
  * Public pages of the current site (resolved by App\Http\Middleware\ResolveSite).
@@ -112,10 +113,33 @@ class SiteController extends Controller
         return $this->posts(PostType::Announcement);
     }
 
-    public function category(string $slug): View
+    /**
+     * Articles by santri and alumni.
+     */
+    public function rubrik(): View
     {
         $site = $this->site();
-        $category = Category::query()->visible()->where('slug', $slug)->firstOrFail();
+        abort_unless($site->hasModule('rubrik'), 404);
+
+        return $this->theme->view('posts.index', [
+            'seo' => Seo::forSite($site, 'Rubrik'),
+            'title' => 'Rubrik',
+            'description' => __('Tulisan karya santri dan alumni.'),
+            'posts' => $this->postsQuery(rubrik: true)->paginate(12),
+        ]);
+    }
+
+    public function category(string $slug): View|RedirectResponse
+    {
+        $site = $this->site();
+        $category = Category::query()->visible()->where('slug', $slug)->first();
+
+        // Rubrik replaced the "Kolom Alumni" category.
+        if ($category === null && $slug === 'kolom-alumni' && $site->hasModule('rubrik')) {
+            return redirect()->route('site.rubrik.index', status: 301);
+        }
+
+        abort_if($category === null, 404);
 
         return $this->theme->view('posts.index', [
             'seo' => Seo::forSite($site, $category->name),
@@ -125,15 +149,42 @@ class SiteController extends Controller
         ]);
     }
 
-    public function post(string $slug): View
+    public function post(string $slug): View|RedirectResponse
+    {
+        $post = $this->findPost($slug);
+
+        // Former "Kolom Alumni" posts were news before.
+        if ($post->isRubrik()) {
+            abort_unless($this->site()->hasModule('rubrik'), 404);
+
+            return redirect($post->publicUrl(), 301);
+        }
+
+        return $this->showPost($post);
+    }
+
+    public function rubrikArticle(string $slug): View
+    {
+        abort_unless($this->site()->hasModule('rubrik'), 404);
+        $post = $this->findPost($slug);
+        abort_unless($post->isRubrik(), 404);
+
+        return $this->showPost($post);
+    }
+
+    protected function findPost(string $slug): Post
+    {
+        return Post::query()->published()->with(['category', 'author', 'featuredImage.media', 'seo.ogImage.media'])->where('slug', $slug)->firstOrFail();
+    }
+
+    protected function showPost(Post $post): View
     {
         $site = $this->site();
-        $post = Post::query()->published()->with(['category', 'author', 'featuredImage.media', 'seo.ogImage.media'])->where('slug', $slug)->firstOrFail();
 
         return $this->theme->view('posts.show', [
             'seo' => Seo::forContent($site, $post),
             'post' => $post,
-            'related' => $this->postsQuery()
+            'related' => $this->postsQuery(rubrik: $post->isRubrik())
                 ->whereKeyNot($post->id)
                 ->when($post->category_id, fn (Builder $query, string $categoryId) => $query->where('category_id', $categoryId))
                 ->limit(3)
@@ -159,13 +210,15 @@ class SiteController extends Controller
 
     /**
      * Published posts of the site, newest first, with what cards need.
+     * Rubrik articles are never mixed with the others.
      *
      * @return Builder<Post>
      */
-    protected function postsQuery(): Builder
+    protected function postsQuery(bool $rubrik = false): Builder
     {
         return Post::query()
             ->published()
+            ->where('type', $rubrik ? '=' : '!=', PostType::Rubrik->value)
             ->with(['category', 'featuredImage.media'])
             ->latest('published_at');
     }

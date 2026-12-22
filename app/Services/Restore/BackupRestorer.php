@@ -54,9 +54,11 @@ class BackupRestorer
 
     /**
      * Restore an archive on the local filesystem. Progress goes to
-     * RestoreStatus; returns whether it succeeded.
+     * RestoreStatus; returns whether it succeeded. $mirror (standby copies)
+     * makes the uploads equal to the backup: unchanged files are not written
+     * again and files that are not in the backup are deleted.
      */
-    public function run(string $archive, string $label, bool $backupFirst = true, ?string $maintenanceSecret = null, ?string $actor = null): bool
+    public function run(string $archive, string $label, bool $backupFirst = true, ?string $maintenanceSecret = null, ?string $actor = null, bool $mirror = false): bool
     {
         $workDir = storage_path('app/restore-temp/'.Str::uuid());
         $isDown = false;
@@ -79,7 +81,7 @@ class BackupRestorer
             }
 
             $this->status->update(['state' => 'preparing']);
-            ['sql' => $dump, 'files' => $fileCount] = $this->stage($archive, $workDir);
+            ['sql' => $dump, 'names' => $names] = $this->stage($archive, $workDir, skipUnchanged: $mirror);
             $sqlFile = $this->prepareSql($dump, $workDir.'/restore.sql');
 
             Artisan::call('down', array_filter(['--secret' => $maintenanceSecret, '--retry' => 60]));
@@ -94,6 +96,10 @@ class BackupRestorer
 
             $this->status->update(['state' => 'restoring_files']);
             $copied = $this->placeFiles($workDir.'/files');
+
+            if ($mirror) {
+                $this->deleteFilesNotIn($names);
+            }
 
             Artisan::call('cache:clear');
             Audit::record('data.restored', meta: ['file' => $label, 'by' => $actor, 'files' => $copied]);
@@ -120,9 +126,12 @@ class BackupRestorer
      * written outside $dir, and every entry must read back completely (a
      * wrong password or a damaged archive stops here).
      *
-     * @return array{sql: string, files: int}
+     * With $skipUnchanged, files that are already in place (same size and
+     * time) are left out of the staging folder.
+     *
+     * @return array{sql: string, files: int, names: list<string>}
      */
-    public function stage(string $archive, string $dir): array
+    public function stage(string $archive, string $dir, bool $skipUnchanged = false): array
     {
         $zip = new ZipArchive;
 
@@ -134,10 +143,9 @@ class BackupRestorer
             $zip->setPassword((string) config('backup.backup.password'));
         }
 
-        $backupName = (string) config('backup.backup.name');
-        $skip = ['backup-temp/', 'restore-temp/', 'restore-status.json', $backupName.'/', 'private/'.$backupName.'/', 'private/backup-temp/'];
+        $skip = $this->skippedPaths();
         $dump = null;
-        $files = 0;
+        $names = [];
 
         try {
             for ($index = 0; $index < $zip->numFiles; $index++) {
@@ -165,12 +173,18 @@ class BackupRestorer
                     }
 
                     $target = $dir.'/files/'.$relative;
-                    $files++;
+                    $names[] = $relative;
+
+                    if ($skipUnchanged && $this->isUnchanged($relative, (int) ($stat['size'] ?? 0), (int) ($stat['mtime'] ?? 0))) {
+                        continue;
+                    }
                 } else {
                     continue;
                 }
 
                 $this->extractEntry($zip, $index, (int) ($stat['size'] ?? 0), $target);
+                // Kept so the next sync recognises files that did not change.
+                touch($target, (int) ($stat['mtime'] ?? time()));
             }
         } finally {
             $zip->close();
@@ -180,7 +194,7 @@ class BackupRestorer
             throw new RuntimeException(__('The archive has no database dump (db-dumps/).'));
         }
 
-        return ['sql' => $dump, 'files' => $files];
+        return ['sql' => $dump, 'files' => count($names), 'names' => $names];
     }
 
     /**
@@ -240,10 +254,58 @@ class BackupRestorer
             $target = storage_path('app/'.str_replace('\\', '/', $file->getRelativePathname()));
             File::ensureDirectoryExists(dirname($target));
             File::copy($file->getPathname(), $target);
+            touch($target, $file->getMTime());
             $copied++;
         }
 
         return $copied;
+    }
+
+    /**
+     * Paths under storage/app that belong to this server, not to the backup.
+     *
+     * @return list<string>
+     */
+    protected function skippedPaths(): array
+    {
+        $backupName = (string) config('backup.backup.name');
+
+        return [
+            'backup-temp/', 'restore-temp/', 'restore-status.json', 'standby-status.json',
+            $backupName.'/', 'private/'.$backupName.'/', 'private/backup-temp/',
+        ];
+    }
+
+    protected function isUnchanged(string $relative, int $size, int $modified): bool
+    {
+        $path = storage_path('app/'.$relative);
+
+        return is_file($path) && filesize($path) === $size && filemtime($path) === $modified;
+    }
+
+    /**
+     * Delete uploads that are not in the backup. Does nothing when the
+     * backup has no uploads at all (a database-only backup).
+     *
+     * @param  list<string>  $names  paths under storage/app
+     */
+    protected function deleteFilesNotIn(array $names): void
+    {
+        $folders = array_filter([storage_path('app/public'), storage_path('app/private')], File::isDirectory(...));
+
+        if ($names === [] || $folders === []) {
+            return;
+        }
+
+        $keep = array_flip($names);
+
+        foreach (Finder::create()->files()->in($folders) as $file) {
+            $relative = ltrim(str_replace('\\', '/', substr($file->getPathname(), strlen(storage_path('app')))), '/');
+
+            if (! isset($keep[$relative]) && ! Str::startsWith($relative, $this->skippedPaths())) {
+                File::delete($file->getPathname());
+            }
+        }
     }
 
     protected function extractEntry(ZipArchive $zip, int $index, int $size, string $target): void

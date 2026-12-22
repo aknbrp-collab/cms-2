@@ -30,8 +30,8 @@ class SitemapController extends Controller
         $urls = collect([['loc' => url('/'), 'lastmod' => null]])
             ->concat($this->indexable(Page::query()->published())->get(['slug', 'updated_at'])
                 ->map(fn (Page $page) => ['loc' => url($page->slug), 'lastmod' => $page->updated_at]))
-            ->concat($this->indexable(Post::query()->published())->latest('published_at')->limit(5000)->get(['slug', 'updated_at'])
-                ->map(fn (Post $post) => ['loc' => route('site.posts.show', $post->slug), 'lastmod' => $post->updated_at]))
+            ->concat($this->indexable(Post::query()->published())->latest('published_at')->limit(5000)->get(['type', 'slug', 'updated_at'])
+                ->map(fn (Post $post) => ['loc' => $post->publicUrl(), 'lastmod' => $post->updated_at]))
             ->concat(Category::query()->visible()->get(['slug', 'updated_at'])
                 ->map(fn (Category $category) => ['loc' => route('site.categories.show', $category->slug), 'lastmod' => $category->updated_at]))
             ->concat($this->moduleUrls($site));
@@ -60,7 +60,7 @@ class SitemapController extends Controller
             'events' => 'site.events.index', 'galleries' => 'site.galleries.index', 'faqs' => 'site.faqs',
             'leaders' => 'site.leaders', 'admissions' => 'site.admissions.show', 'facilities' => 'site.facilities',
             'extracurriculars' => 'site.extracurriculars', 'achievements' => 'site.achievements',
-            'education_units' => 'site.education-units.index',
+            'education_units' => 'site.education-units.index', 'rubrik' => 'site.rubrik.index', 'downloads' => 'site.downloads.index',
             'alumni' => 'site.alumni.index', 'testimonials' => 'site.alumni.testimonials',
             'lecturers' => 'site.lecturers.index', 'programs' => 'site.programs.index',
             'journals' => 'site.journals.index',

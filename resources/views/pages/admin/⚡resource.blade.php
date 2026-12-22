@@ -293,6 +293,13 @@ new class extends ReferenceList {
                             @case('image')
                                 <livewire:admin.media-picker wire:model="data.{{ $field->name }}" :label="$field->label" :key="$field->name.'-'.$formVersion" />
                                 @break
+                            @case('document')
+                                <livewire:admin.media-picker wire:model="data.{{ $field->name }}" kind="pdf_word" :label="$field->label" :key="$field->name.'-'.$formVersion" />
+                                @if ($field->help)
+                                    <flux:text size="sm" class="mt-2">{{ $field->help }}</flux:text>
+                                @endif
+                                <flux:error :name="'data.'.$field->name" />
+                                @break
                             @case('select')
                                 <flux:select wire:model="data.{{ $field->name }}" :label="$field->label">
                                     <option value="">{{ __('Choose…') }}</option>

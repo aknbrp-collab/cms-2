@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\Achievement;
 use App\Models\Alumnus;
+use App\Models\Download;
 use App\Models\EducationUnit;
 use App\Models\Extracurricular;
 use App\Models\Facility;
@@ -20,10 +21,12 @@ use App\Support\SiteTheme;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Public pages of the site-specific modules: Pondok facilities, achievements
- * and extracurriculars; Ma'had lecturers, programs, journals and
+ * Public pages of the site-specific modules: Pondok facilities, achievements,
+ * extracurriculars and downloads; Ma'had lecturers, programs, journals and
  * organizations (and redirects from the old publication repository).
  */
 class DirectoryController extends Controller
@@ -59,6 +62,43 @@ class DirectoryController extends Controller
             'seo' => Seo::forSite($site, __('Prestasi Santri')),
             'achievements' => Achievement::query()->published()->with('image.media')->orderByDesc('achieved_on')->paginate(18),
         ]);
+    }
+
+    public function downloads(): View
+    {
+        $site = $this->site('downloads');
+        $other = __('Lainnya');
+
+        return $this->theme->view('downloads', [
+            'seo' => Seo::forSite($site, 'Download'),
+            'other' => $other,
+            // Files without a category come last.
+            'groups' => Download::query()
+                ->published()
+                ->whereHas('file.media')
+                ->with('file.media')
+                ->orderBy('sort_order')
+                ->orderBy('title')
+                ->get()
+                ->groupBy(fn (Download $item) => $item->category ?: $other)
+                ->sortBy(fn ($items, $category) => $category === $other),
+        ]);
+    }
+
+    /**
+     * Send the file under a readable name, from whichever disk holds it.
+     */
+    public function download(string $id): StreamedResponse
+    {
+        $this->site('downloads');
+        $download = Download::query()->published()->with('file.media')->findOrFail($id);
+        $media = $download->file?->file() ?? abort(404);
+        $disk = Storage::disk($media->disk);
+        $path = $media->getPathRelativeToRoot();
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->download($path, $download->fileName());
     }
 
     public function educationUnits(): View

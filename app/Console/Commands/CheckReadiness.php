@@ -6,7 +6,9 @@ use App\Enums\Role;
 use App\Enums\SocialProvider;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\Restore\BackupRestorer;
 use App\Social\SocialManager;
+use App\Support\Standby;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -35,13 +37,17 @@ class CheckReadiness extends Command
      */
     private array $results = [];
 
-    public function handle(SocialManager $social): int
+    public function handle(SocialManager $social, BackupRestorer $restorer): int
     {
-        $this->checkApplication();
-        $this->checkDatabase();
-        $this->checkServices();
-        $this->checkIntegrations($social);
-        $this->checkBackups();
+        if (Standby::enabled()) {
+            $this->checkStandby($restorer);
+        } else {
+            $this->checkApplication();
+            $this->checkDatabase();
+            $this->checkServices();
+            $this->checkIntegrations($social);
+            $this->checkBackups();
+        }
 
         $this->table(['', 'Check', 'Detail'], array_map(fn (array $row) => [
             match ($row[0]) {
@@ -64,6 +70,28 @@ class CheckReadiness extends Command
         $this->info('Ready.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A standby copy needs only what the nightly sync uses.
+     */
+    private function checkStandby(BackupRestorer $restorer): void
+    {
+        $this->result(self::OK, 'Standby copy', 'nothing is sent from this server');
+        $this->result(config('app.debug') ? self::FAIL : self::OK, 'APP_DEBUG', config('app.debug') ? 'must be false: debug pages leak secrets' : 'off');
+        $this->result(filled(config('app.key')) ? self::OK : self::FAIL, 'APP_KEY', filled(config('app.key')) ? 'set (must be the same as on the live server)' : 'missing: copy it from the live server');
+
+        foreach ($restorer->checks() as $check) {
+            $this->result($check['ok'] ? self::OK : self::FAIL, $check['label'], $check['message']);
+        }
+
+        $rsync = (new ExecutableFinder)->find('rsync') !== null;
+        $this->result($rsync ? self::OK : self::FAIL, 'rsync', $rsync ? 'found' : 'not found: install rsync');
+        $this->result(filled(config('cms.standby.host')) ? self::OK : self::FAIL, 'CMS_STANDBY_HOST', (string) (config('cms.standby.host') ?: 'missing: the address of the live server'));
+
+        $key = (string) config('cms.standby.key');
+        $this->result(is_readable($key) ? self::OK : self::FAIL, 'SSH key', is_readable($key) ? $key : "{$key} cannot be read");
+        $this->result(filled(config('cms.standby.ping_url')) ? self::OK : self::WARN, 'CMS_STANDBY_PING_URL', filled(config('cms.standby.ping_url')) ? 'set' : 'not set: nobody is told when the sync stops');
     }
 
     private function checkApplication(): void

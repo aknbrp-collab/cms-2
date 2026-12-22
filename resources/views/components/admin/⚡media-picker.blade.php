@@ -12,7 +12,8 @@ use Livewire\WithFileUploads;
 
 /**
  * Pick a file from the media library (or upload one) and bind its id.
- * `kind` is "image" (default), "visual" (images and videos) or "document" (PDF, Office files).
+ * `kind` is "image" (default), "visual" (images and videos), "document" (PDF,
+ * Office files) or "pdf_word" (PDF and Word only).
  */
 new class extends Component {
     use WithFileUploads;
@@ -45,6 +46,8 @@ new class extends Component {
             ->with('media')
             ->whereHas('media', fn ($query) => match ($this->kind) {
                 'document' => $query->whereNotIn('mime_type', MediaAsset::IMAGE_TYPES)->whereNotLike('mime_type', 'video/%'),
+                'pdf_word' => $query->where(fn ($query) => $query
+                    ->whereLike('file_name', '%.pdf')->orWhereLike('file_name', '%.doc')->orWhereLike('file_name', '%.docx')),
                 'visual' => $query->where(fn ($query) => $query->whereIn('mime_type', MediaAsset::IMAGE_TYPES)->orWhereLike('mime_type', 'video/%')),
                 default => $query->whereIn('mime_type', MediaAsset::IMAGE_TYPES),
             })
@@ -70,6 +73,7 @@ new class extends Component {
         $this->authorize('media.create');
         $this->validate(['upload' => match ($this->kind) {
             'document' => ['file', 'max:12288', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx'],
+            'pdf_word' => ['file', 'max:12288', 'extensions:pdf,doc,docx'],
             'visual' => ['file', 'max:12288', 'extensions:jpg,jpeg,png,webp,mp4,mov,webm'],
             default => ['image', 'max:12288'],
         }]);
@@ -105,7 +109,7 @@ new class extends Component {
             </div>
         @else
             <flux:modal.trigger :name="'media-picker-'.$this->getId()">
-                <flux:button size="sm" :icon="$kind === 'document' ? 'document' : 'photo'">{{ $kind === 'document' ? __('Choose file') : __('Choose image') }}</flux:button>
+                <flux:button size="sm" :icon="in_array($kind, ['document', 'pdf_word'], true) ? 'document' : 'photo'">{{ in_array($kind, ['document', 'pdf_word'], true) ? __('Choose file') : __('Choose image') }}</flux:button>
             </flux:modal.trigger>
         @endif
     </div>
@@ -117,7 +121,7 @@ new class extends Component {
             <div class="flex flex-wrap items-end gap-3">
                 <flux:input wire:model.live.debounce.300ms="search" :placeholder="__('Search')" icon="magnifying-glass" class="max-w-xs" />
                 @can('media.create')
-                    <flux:input type="file" wire:model="upload" :accept="match ($kind) { 'document' => '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx', 'visual' => 'image/*,video/mp4,video/quicktime,video/webm', default => 'image/*' }" :label="__('Upload new')" class="max-w-xs" />
+                    <flux:input type="file" wire:model="upload" :accept="match ($kind) { 'document' => '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx', 'pdf_word' => '.pdf,.doc,.docx', 'visual' => 'image/*,video/mp4,video/quicktime,video/webm', default => 'image/*' }" :label="__('Upload new')" class="max-w-xs" />
                 @endcan
             </div>
             <div wire:loading wire:target="upload"><flux:text size="sm">{{ __('Uploading…') }}</flux:text></div>

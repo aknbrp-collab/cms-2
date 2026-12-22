@@ -207,7 +207,7 @@ Audit logs are never pruned.
 
 **What is backed up:** a gzipped `pg_dump` of the database and `storage/app` (uploads on local disks, which includes the files on the `public` disk). With `MEDIA_DISK=s3`, protect the media bucket with **bucket versioning** (and lifecycle rules) instead.
 
-Archives are encrypted with `BACKUP_ARCHIVE_PASSWORD` and written to every disk in `BACKUP_DISKS`. Use `local,backups` so one copy is off-site.
+Archives are encrypted with `BACKUP_ARCHIVE_PASSWORD` and written to every disk in `BACKUP_DISKS`. Use `local,backups` so one copy is off-site. Without a budget for that, keep `BACKUP_DISKS=local` and `MEDIA_DISK=public`, and let a Raspberry Pi fetch and restore the backup every night: see [standby.md](standby.md).
 
 **Retention:**
 - every backup for 7 days

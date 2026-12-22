@@ -27,6 +27,7 @@ class AdminLabels
             'education_units' => __('Education units'),
             'alumni' => __('Alumni'),
             'testimonials' => __('Testimonials'),
+            'downloads' => __('Downloads'),
             'lecturers' => __('Lecturers'),
             'programs' => __('Programs'),
             'curricula' => __('Curriculum'),

@@ -27,9 +27,14 @@
                 @canany(['posts.view', 'pages.view', 'categories.view', 'media.view'])
                     <flux:sidebar.group :heading="__('Content')" class="grid">
                         @can('posts.view')
-                            <flux:sidebar.item icon="newspaper" :href="route('admin.posts.index')" :current="request()->routeIs('admin.posts.*')" wire:navigate>
+                            <flux:sidebar.item icon="newspaper" :href="route('admin.posts.index')" :current="request()->routeIs('admin.posts.*') && request()->query('type') !== 'rubrik'" wire:navigate>
                                 {{ __('Posts') }}
                             </flux:sidebar.item>
+                            @if (! current_site() || current_site()->hasModule('rubrik'))
+                                <flux:sidebar.item icon="pencil-square" :href="route('admin.posts.index', ['type' => 'rubrik'])" :current="request()->routeIs('admin.posts.*') && request()->query('type') === 'rubrik'" wire:navigate>
+                                    {{ __('Rubrik') }}
+                                </flux:sidebar.item>
+                            @endif
                         @endcan
                         @can('pages.view')
                             <flux:sidebar.item icon="document-text" :href="route('admin.pages.index')" :current="request()->routeIs('admin.pages.*')" wire:navigate>

@@ -8,6 +8,7 @@ use App\Concerns\HasSeo;
 use App\Concerns\HasVisibility;
 use App\Concerns\HasWorkflow;
 use App\Contracts\Reviewable;
+use App\Enums\AuthorStatus;
 use App\Enums\ContentStatus;
 use App\Enums\PostType;
 use Database\Factories\PostFactory;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * News item, announcement or article.
+ * News item, announcement, article or Rubrik article (by a santri or alumnus).
  *
  * @property string $id
  * @property bool $is_hidden
@@ -28,6 +29,9 @@ use Illuminate\Support\Carbon;
  * @property PostType $type
  * @property string|null $category_id
  * @property string|null $author_id
+ * @property string|null $author_name
+ * @property AuthorStatus|null $author_status
+ * @property string|null $author_class
  * @property string $title
  * @property string $slug
  * @property string|null $excerpt
@@ -48,7 +52,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'site_id', 'type', 'category_id', 'author_id', 'title', 'slug', 'excerpt', 'body',
+    'site_id', 'type', 'category_id', 'author_id', 'author_name', 'author_status', 'author_class',
+    'title', 'slug', 'excerpt', 'body',
     'featured_image_id', 'is_featured', 'publish_at', 'external_source', 'external_id',
 ])]
 class Post extends Model implements Reviewable
@@ -88,8 +93,32 @@ class Post extends Model implements Reviewable
     {
         return [
             'type' => PostType::class,
+            'author_status' => AuthorStatus::class,
             'is_featured' => 'boolean',
         ];
+    }
+
+    public function isRubrik(): bool
+    {
+        return $this->type === PostType::Rubrik;
+    }
+
+    /**
+     * Address of the post on the current site: Rubrik has its own section.
+     */
+    public function publicUrl(): string
+    {
+        return route($this->isRubrik() ? 'site.rubrik.show' : 'site.posts.show', $this->slug);
+    }
+
+    /**
+     * Status of a Rubrik author, e.g. "Santri kelas 2 Wustho" or "Alumni".
+     */
+    public function authorStatusLabel(): string
+    {
+        return $this->author_status === AuthorStatus::Santri && $this->author_class
+            ? "Santri kelas {$this->author_class}"
+            : (string) $this->author_status?->label();
     }
 
     /**

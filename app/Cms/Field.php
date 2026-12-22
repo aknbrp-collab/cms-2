@@ -2,6 +2,8 @@
 
 namespace App\Cms;
 
+use App\Models\MediaAsset;
+
 /**
  * A form field of an admin resource (see App\Cms\Resource).
  */
@@ -60,6 +62,25 @@ final readonly class Field
     public static function email(string $name, string $label): self
     {
         return new self($name, $label, 'email', false, ['email', 'max:255']);
+    }
+
+    /**
+     * A required file from the media library with one of these extensions
+     * (a kind of the media picker: "pdf_word").
+     *
+     * @param  list<string>  $extensions
+     */
+    public static function document(string $name, string $label, array $extensions, ?string $help = null): self
+    {
+        $hasExtension = function (string $attribute, mixed $value, \Closure $fail) use ($extensions): void {
+            $fileName = (string) MediaAsset::query()->whereKey($value)->first()?->file()?->file_name;
+
+            if (! in_array(strtolower(pathinfo($fileName, PATHINFO_EXTENSION)), $extensions, true)) {
+                $fail(__('Choose a file of type: :types.', ['types' => implode(', ', $extensions)]));
+            }
+        };
+
+        return new self($name, $label, 'document', true, ['uuid', $hasExtension], help: $help, span: 2);
     }
 
     /**

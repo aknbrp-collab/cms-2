@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Standby;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -7,6 +8,16 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// A standby copy only syncs: publishing, tokens and backups are the live
+// server's work. Tried again every hour until noon, e.g. after a power cut;
+// a run that finds nothing new ends at once.
+if (Standby::enabled()) {
+    Schedule::command('cms:standby-sync')->cron('0 3-12 * * *')
+        ->pingOnSuccessIf(filled(config('cms.standby.ping_url')), (string) config('cms.standby.ping_url'));
+
+    return;
+}
 
 // Content and social publishing.
 Schedule::command('cms:publish-scheduled')->everyMinute()->withoutOverlapping();

@@ -1,5 +1,12 @@
 @php
-    $isAnnouncement = $post->type === App\Enums\PostType::Announcement;
+    [$sectionLabel, $sectionUrl] = match ($post->type) {
+        App\Enums\PostType::Announcement => [__('Pengumuman'), route('site.announcements')],
+        App\Enums\PostType::Rubrik => ['Rubrik', route('site.rubrik.index')],
+        default => [__('Berita'), route('site.posts.index')],
+    };
+    // Rubrik authors are typed in by staff; other posts show the staff account.
+    $authorName = $post->isRubrik() ? $post->author_name : $post->author?->name;
+    $authorStatus = $post->isRubrik() ? $post->authorStatusLabel() : '';
     $showCategory = $post->category && ! $post->category->isHidden();
     $hasCta = $site->setting('header.cta_url') && $site->setting('header.cta_label');
 @endphp
@@ -8,16 +15,12 @@
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-10">
         {{-- Back link and breadcrumb. --}}
         <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-bold text-on-surface-variant">
-            <a href="{{ $isAnnouncement ? route('site.announcements') : route('site.posts.index') }}" class="me-3 inline-flex items-center gap-1 text-brand hover:underline">
-                <x-site.icon name="arrow_back" class="text-[16px]!" /> {{ $isAnnouncement ? __('Pengumuman') : __('Berita') }}
+            <a href="{{ $sectionUrl }}" class="me-3 inline-flex items-center gap-1 text-brand hover:underline">
+                <x-site.icon name="arrow_back" class="text-[16px]!" /> {{ $sectionLabel }}
             </a>
             <a href="{{ route('site.home') }}" class="hover:text-brand">{{ __('Beranda') }}</a>
             <span aria-hidden="true">/</span>
-            @if ($isAnnouncement)
-                <a href="{{ route('site.announcements') }}" class="hover:text-brand">{{ __('Pengumuman') }}</a>
-            @else
-                <a href="{{ route('site.posts.index') }}" class="hover:text-brand">{{ __('Berita') }}</a>
-            @endif
+            <a href="{{ $sectionUrl }}" class="hover:text-brand">{{ $sectionLabel }}</a>
             @if ($showCategory)
                 <span aria-hidden="true">/</span>
                 <a href="{{ route('site.categories.show', $post->category->slug) }}" class="hover:text-brand">{{ $post->category->name }}</a>
@@ -37,10 +40,15 @@
                         </span>
                     </div>
                     <h1 class="site-heading text-balance md:text-[40px]! md:leading-[48px]!">{{ $post->title }}</h1>
-                    @if ($post->author)
+                    @if ($authorName || $authorStatus)
                         <div class="flex items-center gap-3 border-t border-border-subtle pt-4">
                             <span class="flex size-10 items-center justify-center rounded-full bg-surface-low text-brand"><x-site.icon name="person" /></span>
-                            <span class="text-sm font-bold text-on-surface">{{ $post->author->name }}</span>
+                            <span class="flex flex-col">
+                                <span class="text-sm font-bold text-on-surface">{{ $authorName ?: $authorStatus }}</span>
+                                @if ($authorName && $authorStatus)
+                                    <span class="site-meta text-xs!">{{ $authorStatus }}</span>
+                                @endif
+                            </span>
                         </div>
                     @endif
                 </header>
@@ -78,7 +86,7 @@
                         <ul class="flex flex-col divide-y divide-border-subtle">
                             @foreach ($related as $item)
                                 <li>
-                                    <a href="{{ route('site.posts.show', $item->slug) }}" class="group flex gap-4 py-4 first:pt-0 last:pb-0">
+                                    <a href="{{ $item->publicUrl() }}" class="group flex gap-4 py-4 first:pt-0 last:pb-0">
                                         <x-site.image :asset="$item->featuredImage" conversion="thumb" :alt="$item->title" class="size-20 shrink-0 rounded-md" />
                                         <span class="flex min-w-0 flex-col gap-1">
                                             <time datetime="{{ $item->published_at?->toDateString() }}" class="site-meta text-xs!">{{ $item->published_at?->translatedFormat('d M Y') }}</time>

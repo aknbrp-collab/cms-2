@@ -51,7 +51,10 @@ mv -Tf "$APP_DIR/current.new" "$APP_DIR/current"
 
 echo "→ Reloading PHP-FPM and restarting Horizon"
 sudo systemctl reload php8.4-fpm
-php "$APP_DIR/current/artisan" horizon:terminate
+# A standby copy (docs/standby.md) has no queue workers.
+if ! grep -q '^CMS_STANDBY=true' "$APP_DIR/shared/.env"; then
+    php "$APP_DIR/current/artisan" horizon:terminate
+fi
 
 echo "→ Removing old releases"
 ls -1dt "$APP_DIR"/releases/* | tail -n +$((KEEP_RELEASES + 1)) | xargs -r rm -rf

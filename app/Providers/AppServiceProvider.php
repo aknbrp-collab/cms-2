@@ -35,6 +35,7 @@ use App\Support\Audit;
 use App\Support\ContentTypes;
 use App\Support\CurrentSite;
 use App\Support\SiteTheme;
+use App\Support\Standby;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -73,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // SIAKAD connection saved on the admin page overrides the .env values.
         SiakadSettings::apply();
+        Standby::apply();
         $this->configureDefaults();
         $this->configureMorphMap();
         $this->configureLivewire();
@@ -161,6 +163,7 @@ class AppServiceProvider extends ServiceProvider
             'admission_document' => Models\AdmissionDocument::class,
             'admission_message' => Models\AdmissionMessage::class,
             'hero_slide' => Models\HeroSlide::class,
+            'download' => Models\Download::class,
             'facility' => Models\Facility::class,
             'extracurricular' => Models\Extracurricular::class,
             'achievement' => Models\Achievement::class,

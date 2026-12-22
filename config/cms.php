@@ -64,6 +64,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Standby copy
+    |--------------------------------------------------------------------------
+    |
+    | On a second server (e.g. a Raspberry Pi) that is replaced every night
+    | from the live server's backup, see docs/standby.md. "enabled" blocks
+    | everything outgoing and must never be true on the live server. "keep":
+    | how many archives stay here. "ping_url" is called after a good sync,
+    | so a monitoring service can warn when the calls stop.
+    |
+    */
+
+    'standby' => [
+        'enabled' => (bool) env('CMS_STANDBY', false),
+        'host' => env('CMS_STANDBY_HOST'),
+        'port' => (int) env('CMS_STANDBY_PORT', 22),
+        'user' => env('CMS_STANDBY_USER', 'cms-standby'),
+        'key' => env('CMS_STANDBY_KEY', '/var/www/.ssh/standby_ed25519'),
+        'keep' => (int) env('CMS_STANDBY_KEEP', 7),
+        'ping_url' => env('CMS_STANDBY_PING_URL'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sites
     |--------------------------------------------------------------------------
     |
@@ -83,7 +106,7 @@ return [
             'modules' => [
                 'pages', 'posts', 'events', 'galleries', 'faqs',
                 'admissions', 'leaders', 'facilities', 'achievements', 'extracurriculars',
-                'education_units', 'alumni', 'testimonials', 'hero_slides', 'home_hero',
+                'education_units', 'alumni', 'testimonials', 'hero_slides', 'home_hero', 'rubrik', 'downloads',
             ],
         ],
         'mahad' => [

@@ -1,6 +1,7 @@
 <?php
 
 use App\Contracts\Reviewable;
+use App\Enums\AuthorStatus;
 use App\Enums\PostType;
 use App\Livewire\ContentEditor;
 use App\Models\Category;
@@ -28,6 +29,13 @@ new #[Title('Edit post')] class extends ContentEditor {
 
     public ?string $categoryId = null;
 
+    /** Author of a Rubrik article. */
+    public string $authorName = '';
+
+    public string $authorStatus = 'santri';
+
+    public string $authorClass = '';
+
     public string $title = '';
 
     public string $slug = '';
@@ -52,6 +60,9 @@ new #[Title('Edit post')] class extends ContentEditor {
             $this->fill([
                 'type' => $post->type->value,
                 'categoryId' => $post->category_id,
+                'authorName' => (string) $post->author_name,
+                'authorStatus' => $post->author_status->value ?? AuthorStatus::Santri->value,
+                'authorClass' => (string) $post->author_class,
                 'title' => $post->title,
                 'slug' => $post->slug,
                 'excerpt' => (string) $post->excerpt,
@@ -66,6 +77,12 @@ new #[Title('Edit post')] class extends ContentEditor {
         } else {
             $this->authorize('create', Post::class);
             $this->siteId = $this->siteIdForNewContent();
+
+            // "New" on the Rubrik list opens the form with that type chosen.
+            $type = PostType::tryFrom((string) request()->query('type'));
+            if ($type && in_array($type, $this->types, true)) {
+                $this->type = $type->value;
+            }
         }
     }
 
@@ -73,6 +90,15 @@ new #[Title('Edit post')] class extends ContentEditor {
     public function canEdit(): bool
     {
         return $this->post === null || Auth::user()->can('update', $this->post);
+    }
+
+    /**
+     * @return list<PostType>
+     */
+    #[Computed]
+    public function types(): array
+    {
+        return PostType::forSite(Site::query()->findOrFail($this->siteId));
     }
 
     /**
@@ -95,8 +121,14 @@ new #[Title('Edit post')] class extends ContentEditor {
         $siteId = $this->siteId;
         $this->slug = Str::slug($this->slug ?: $this->title);
 
+        $rubrik = $this->type === PostType::Rubrik->value;
+        $santri = $rubrik && $this->authorStatus === AuthorStatus::Santri->value;
+
         $this->validate([
-            'type' => ['required', Rule::enum(PostType::class)],
+            'type' => ['required', Rule::in(array_column($this->types, 'value'))],
+            'authorName' => [Rule::requiredIf($rubrik), 'nullable', 'string', 'max:255'],
+            'authorStatus' => [Rule::requiredIf($rubrik), Rule::enum(AuthorStatus::class)],
+            'authorClass' => [Rule::requiredIf($santri), 'nullable', 'string', 'max:50'],
             'categoryId' => ['nullable', Rule::exists('categories', 'id')->where('site_id', $siteId)],
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'alpha_dash', 'max:255', Rule::unique('posts')->where('site_id', $siteId)->ignore($this->post?->id)],
@@ -109,18 +141,25 @@ new #[Title('Edit post')] class extends ContentEditor {
             'seo.og_image_id' => ['nullable', 'exists:media_assets,id'],
             'seo.canonical_url' => ['nullable', 'url', 'max:2048'],
             'seo.noindex' => ['boolean'],
+        ], attributes: [
+            'authorName' => __('author name'),
+            'authorClass' => __('class'),
         ]);
 
         $post = $this->post ?? new Post(['site_id' => $siteId, 'author_id' => Auth::id()]);
         $post->fill([
             'type' => $this->type,
-            'category_id' => $this->categoryId ?: null,
+            // Rubrik has its own pages: no category and no place on the homepage.
+            'category_id' => $rubrik ? null : ($this->categoryId ?: null),
+            'author_name' => $rubrik ? $this->authorName : null,
+            'author_status' => $rubrik ? $this->authorStatus : null,
+            'author_class' => $santri ? $this->authorClass : null,
             'title' => $this->title,
             'slug' => $this->slug,
             'excerpt' => $this->excerpt ?: null,
             'body' => RichText::clean($this->body),
             'featured_image_id' => $this->featuredImageId,
-            'is_featured' => $this->isFeatured,
+            'is_featured' => ! $rubrik && $this->isFeatured,
         ])->save();
         $post->saveSeo($this->seo);
 
@@ -190,20 +229,34 @@ new #[Title('Edit post')] class extends ContentEditor {
             @endif
 
             <flux:card class="space-y-5">
-                <flux:select wire:model="type" :label="__('Type')" :disabled="! $this->canEdit">
-                    @foreach (PostType::cases() as $case)
+                <flux:select wire:model.live="type" :label="__('Type')" :disabled="! $this->canEdit">
+                    @foreach ($this->types as $case)
                         <option value="{{ $case->value }}">{{ $case->label() }}</option>
                     @endforeach
                 </flux:select>
-                <flux:select wire:model="categoryId" :label="__('Category')" :disabled="! $this->canEdit">
-                    <option value="">{{ __('No category') }}</option>
-                    @foreach ($this->categories as $category)
-                        <option value="{{ $category->id }}">{{ $category->name }}</option>
-                    @endforeach
-                </flux:select>
+                @if ($type === PostType::Rubrik->value)
+                    <flux:input wire:model="authorName" :label="__('Author name')" :disabled="! $this->canEdit" required />
+                    <flux:select wire:model.live="authorStatus" :label="__('Author status')" :disabled="! $this->canEdit">
+                        @foreach (AuthorStatus::cases() as $case)
+                            <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                        @endforeach
+                    </flux:select>
+                    @if ($authorStatus === AuthorStatus::Santri->value)
+                        <flux:input wire:model="authorClass" :label="__('Class')" :placeholder="__('e.g. 2 Wustho')" :disabled="! $this->canEdit" required />
+                    @endif
+                @else
+                    <flux:select wire:model="categoryId" :label="__('Category')" :disabled="! $this->canEdit">
+                        <option value="">{{ __('No category') }}</option>
+                        @foreach ($this->categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                        @endforeach
+                    </flux:select>
+                @endif
                 @if ($this->canEdit)
                     <livewire:admin.media-picker wire:model="featuredImageId" :label="__('Featured image')" />
-                    <flux:switch wire:model="isFeatured" :label="__('Feature on the homepage')" />
+                    @if ($type !== PostType::Rubrik->value)
+                        <flux:switch wire:model="isFeatured" :label="__('Feature on the homepage')" />
+                    @endif
                 @endif
             </flux:card>
         </div>
